@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Local work / captures
+.work/
+dist/*.zip
+
+# Backups made by session_patch
+*.bak
+*.bak-ccdp-*
+
+# Temp
+*.tmp
+.ccdp-*
