@@ -7,7 +7,7 @@
 | L1 | `local_*.json` → `systemPrompt` | 高（本地文件） | 会话加载 | ✅ v0.1 已用 |
 | L2 | `local_*.json` → `systemPromptRendererAppends[]` | 高 | 每次渲染 | ✅ v0.1 已用 |
 | L3 | `claude_desktop_config.json` → `mcpServers`（工具描述） | 高（每次请求携带） | 重启后 | ✅ v0.2 新增 |
-| L4 | `local-agent-mode-sessions/skills-plugin/**`（Skills） | 中 | 会话/技能加载 | 待研究 |
+| L4 | `skills-plugin/<plugin>/<account>/skills/<name>/SKILL.md` + `manifest.json` | 高（description 进上下文） | 重启/技能加载 | ✅ v0.4 已实现 |
 | L5 | `Claude-3p/configLibrary/*.json`（网关/模型） | 高 | 重启 | 已由操作者配置（gateway → 127.0.0.1:3425） |
 | L6 | `app.asar`（WindowsApps，只读+签名） | 高 | 启动 | 需便携副本，参考 claude-tweaks |
 | L7 | `Claude.exe --remote-debugging-port`（CDP） | 低（运行时） | 即时 | 实验性，未启用 |
@@ -20,6 +20,20 @@
 
 ### L2 rendererAppends（已用）
 专用追加数组，不影响原提示文本。v0.1 追加 `[workspace-rules]`。
+
+### L4 Skills（v0.4）
+目录结构实测：
+
+```
+skills-plugin/<plugin-uuid>/<account-uuid>/
+├─ .claude-plugin/plugin.json      {"name":"anthropic-skills","version":"1.0.0"}
+├─ manifest.json                   11 个 skills 条目（skillId/name/description）
+└─ skills/<name>/SKILL.md          frontmatter(name/description) + 正文
+```
+
+`description` 进入上下文技能列表，正文在技能被调用时加载。
+`payload/skills/workspace-rules/SKILL.md` + `tools/skill_inject.py`（`--emit/--status/--install/--remove`，
+Desktop 运行中拒绝写入）。
 
 ### L3 MCP 工具描述（v0.2）
 `mcpServers` 里的每个工具 description 都会进入请求的 tools 列表。

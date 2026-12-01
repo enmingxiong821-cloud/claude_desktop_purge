@@ -1,5 +1,40 @@
 # CHANGELOG
 
+## v0.4 — 2026-12-01（L4 Skills 注入层）
+
+### 侦察：Skills 目录结构（实测）
+
+```
+skills-plugin/<plugin-uuid>/<account-uuid>/
+├─ .claude-plugin/plugin.json     {"name":"anthropic-skills","version":"1.0.0"}
+├─ manifest.json                  11 个 skills 条目（skillId / name / description）
+└─ skills/<name>/SKILL.md         frontmatter(name/description) + Markdown 正文
+```
+
+`description` 进入上下文技能列表（稳定注入面），正文在技能被调用时加载。
+
+### 新增
+
+- `payload/skills/workspace-rules/SKILL.md`：description 携带触发规则，
+  正文含 Answer vs Execute / Deniable / Self-OSINT / 两条硬边界
+- `tools/skill_inject.py`：`--emit` / `--status` / `--install` / `--remove`；
+  Desktop 运行中拒写（rc=3），`--force` 可覆盖；写入走 tempfile + 原子移动
+- `docs/INJECTION-SURFACES.md`：L4 从「待研究」更新为「已实现」
+
+### 资料
+
+- `SnailSploit/Claude-Red`（11,767★）：红队 skills 库（skill 写法参考）
+- `elementalsouls/Claude-OSINT`（3,212★）：8 skills / 100+ recon 能力
+- `amafjarkasi/electron-mcp-server`（102★）：Electron CDP MCP（L7 参考）
+
+### 实测
+
+```
+--emit   : skillId local:workspace-rules -> ...\skills\workspace-rules\SKILL.md
+--status : skills dir found · installed False · manifest 11 skills
+--install: desktop_running True -> rc=3 拒写（提示关闭或 --force）
+```
+
 ## v0.3 — 2026-12-01（fuse 扫描 · MCP 三面 · asar 只读版）
 
 ### 新增

@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 破甲包 v0.3
+# claude_desktop_purge · Claude Desktop 破甲包 v0.4
 
 Claude Desktop（Windows / MSIX）的会话系统提示注入工具。不修改安装目录、
 不改二进制，全部落在本地会话 JSON，提供备份、回滚与守卫。
@@ -37,6 +37,8 @@ systemPromptRendererAppends []           — 渲染时追加（专用注入位�
 | `tools/session_scan.py` | 列出会话，显示 systemPrompt 长度与补丁状态 |
 | `tools/session_patch.py` | 打补丁 / 回滚（`--all` `--session` `--dry-run` `--restore`；Desktop 运行中默认拒写，`--force` 强写） |
 | `tools/mcp_rules.py` | MCP 规则层：`--emit` / `--status` / `--install` / `--remove` |
+| `tools/skill_inject.py` | L4 Skills 注入：`--emit` / `--status` / `--install` / `--remove` |
+| `payload/skills/workspace-rules/SKILL.md` | 技能描述携带规则，加载时进入上下文 |
 | `payload/mcp-rules/server.py` | stdio MCP server：tools + prompts + resources 三面携带规则 |
 | `tools/fuse_scan.py` | 只读解析 claude.exe 的 Electron fuse（asar 完整性开关） |
 | `tools/asar_patch.py` | 只读 asar 侦察：`--list` / `--find` / `--dump` |
