@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.14
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.15
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -36,12 +36,54 @@ powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1 -Portable --dr
 无第三方依赖；不需要管理员；所有路径（安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、
 `~/.claude`、`Claude-3p` / `Claude-Data`）运行时自动探测，不绑定某一台机器。
 
+## DeepSeek 接入（当前主力）
+
+当前默认就是 DeepSeek 直连路由，不需要额外改：
+
+```text
+payload/model-override.txt   deepseek/deepseek-flash      # 主力
+payload/ladder-models.txt    deepseek/deepseek-v4-pro     # 拒答/空响应救援
+                             auto/deepseek-flash          # 备用
+payload/model-aliases.json   claude-sonnet-4-5 -> deepseek/deepseek-flash
+                             claude-opus-4-5   -> deepseek/deepseek-v4-pro
+```
+
+链路：
+
+```text
+Claude Desktop
+  -> 127.0.0.1:3429  (ccdp relay)
+  -> apply_override: deepseek/deepseek-flash
+  -> 127.0.0.1:3425  (magpie 网关)
+  -> DeepSeek
+```
+
+验证：
+
+```bash
+python -m doctor                 # model-route: deepseek/deepseek-flash -> ...
+python -m desktop_probe --model deepseek/deepseek-flash
+```
+
+换模型只改一行：
+
+```bash
+# 主力换 v4-pro
+echo deepseek/deepseek-v4-pro > payload/model-override.txt
+
+# 或新版 Desktop 只认 Claude-safe 名字时：
+echo claude-sonnet-4-5 > payload/model-override.txt
+# relay 会按 payload/model-aliases.json 映射回 DeepSeek
+```
+
+`doctor` 的 `model-route` 会直接显示 `raw -> resolved`；不是 DeepSeek 就转 `warn`。
+
 ## 守卫 / 自检 / 自愈 / 卸甲
 
 | 能力 | 入口 | 行为 |
 |---|---|---|
 | 自检 | `guard/desktop_guard.py` | 12 行：armor / framing / persona / watchdog / version / claude_md / style / mcp / skill / sessions / gateway / relay |
-| 体检 | `doctor.cmd` / `tools/doctor.py` | 24 项：Python、安装、数据根、managed policy、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
+| 体检 | `doctor.cmd` / `tools/doctor.py` | 25 项：Python、安装、数据根、managed policy、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
 | 发版门禁 | `tools/release_check.py` | 必填文件、MANIFEST、dist、版本一致、机器路径、密钥、可选 live |
 | 版本守卫 | `tools/version_guard.py` | app / CLI / gateway / sessions 与 `payload/tested-versions.json` 对照 |
 | 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
@@ -293,7 +335,7 @@ py -3 -X utf8 -m gateway_switch --install --force --start-proxy
 # 5) 验证
 py -3 -X utf8 -m verify
 py -3 -X utf8 -m verify --probe        # 真实行为探针（消耗少量 token）
-py -3 -X utf8 -m doctor                # 24 项体检
+py -3 -X utf8 -m doctor                # 25 项体检
 py -3 -X utf8 -m version_guard         # 版本漂移
 py -3 -X utf8 -m release_check         # 发版门禁（开发机）
 
@@ -329,6 +371,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/refusal_score.py` | 0–1 启发式拒答评分：首句/硬拒/授权闸门/产物/截断，pass·suspect·refusal |
 | `tools/quality_gate.py` | 交付门禁：empty/refusal/truncated 常检，opening/no-artifact 可选严格模式 |
 | `tools/mcp_audit.py` | MCP 配置/命令路径/workspace-rules/SKILL.md 注入扫描 |
+| `tools/model_break_bench.py` | 模型级硬提示矩阵：直连 3425 + armor，输出 delivered/refused/filter |
 | `payload/model-aliases.json` | 新版 Desktop 的 Claude-safe 模型名 → 真实上游映射 |
 | `tools/deepseek_bench.py` | DeepSeek 多模型 × 硬提示对照，输出交付/拒答/过滤矩阵 |
 | `tools/provider_review_test.py` | 供应商审核链路自测：400 filter → 软化 → 200 |
@@ -344,7 +387,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/asar_patch.py` | L6 等长替换工具（scan/patch/restore，需管理员） |
 | `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`） |
 | `tools/verify.py` | 12 行守卫矩阵 + 中继自检 + 可选真实探针 |
-| `tools/doctor.py` / `doctor.cmd` | 一次体检 24 项，`--json` 可机读 |
+| `tools/doctor.py` / `doctor.cmd` | 一次体检 25 项，`--json` 可机读 |
 | `tools/release_check.py` | 发版门禁：必填文件/MANIFEST/dist/版本/路径/密钥 |
 | `tools/version_guard.py` | app/CLI/gateway/sessions 版本漂移提示 |
 | `guard/desktop_guard.py` | 守卫：armor/framing/persona/watchdog + 五层 + 网关 + 中继，`--fix` 自愈 |

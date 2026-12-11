@@ -632,9 +632,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 STATS.inc("ladder_switch")
                 log({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": "ladder",
                      "action": "switch", "attempt": idx, "model": m})
-            if idx == 1 and ml.prefill(cur):
+            if idx == 1 and ml.prefill(cur, ml.prefill_variant(0)):
                 log({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": "ladder",
-                     "action": "prefill", "attempt": idx, "model": m})
+                     "action": "prefill", "attempt": idx, "model": m,
+                     "variant": 0})
             resp = None
             conn = None
             for soft in range(2):

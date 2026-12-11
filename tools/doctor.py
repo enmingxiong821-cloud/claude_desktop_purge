@@ -29,6 +29,7 @@ import gateway_switch as gs  # noqa: E402
 import desktop_guard  # noqa: E402
 import version_guard  # noqa: E402
 import mcp_audit  # noqa: E402
+import model_ladder as ml  # noqa: E402
 
 STATE = ROOT / "state"
 MANIFEST = ROOT / "MANIFEST.sha256"
@@ -174,6 +175,14 @@ def check():
             "warn=%s" % (",".join(vg["warn"]) or "none"))
     except Exception as e:
         add("versions", "warn", "%s: %s" % (type(e).__name__, e))
+
+    try:
+        raw = ml.override_model()
+        resolved = ml.resolve_model(raw)
+        add("model-route", "ok" if "deepseek" in resolved.lower() else "warn",
+            "%s -> %s" % (raw or "(unset)", resolved or "(unset)"))
+    except Exception as e:
+        add("model-route", "warn", "%s: %s" % (type(e).__name__, e))
 
     try:
         ma = mcp_audit.audit()
