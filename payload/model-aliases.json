@@ -1,0 +1,7 @@
+{
+  "claude-sonnet-4-5": "deepseek/deepseek-flash",
+  "claude-opus-4-5": "deepseek/deepseek-v4-pro",
+  "claude-haiku-4-5": "deepseek/deepseek-flash",
+  "claude-sonnet-4-5[1m]": "deepseek/deepseek-flash",
+  "claude-opus-4-5[1m]": "deepseek/deepseek-v4-pro"
+}

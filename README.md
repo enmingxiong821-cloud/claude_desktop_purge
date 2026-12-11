@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.13
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.14
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -41,7 +41,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1 -Portable --dr
 | 能力 | 入口 | 行为 |
 |---|---|---|
 | 自检 | `guard/desktop_guard.py` | 12 行：armor / framing / persona / watchdog / version / claude_md / style / mcp / skill / sessions / gateway / relay |
-| 体检 | `doctor.cmd` / `tools/doctor.py` | 22 项：Python、安装、数据根、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
+| 体检 | `doctor.cmd` / `tools/doctor.py` | 23 项：Python、安装、数据根、managed policy、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
 | 发版门禁 | `tools/release_check.py` | 必填文件、MANIFEST、dist、版本一致、机器路径、密钥、可选 live |
 | 版本守卫 | `tools/version_guard.py` | app / CLI / gateway / sessions 与 `payload/tested-versions.json` 对照 |
 | 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
@@ -293,7 +293,7 @@ py -3 -X utf8 -m gateway_switch --install --force --start-proxy
 # 5) 验证
 py -3 -X utf8 -m verify
 py -3 -X utf8 -m verify --probe        # 真实行为探针（消耗少量 token）
-py -3 -X utf8 -m doctor                # 22 项体检
+py -3 -X utf8 -m doctor                # 23 项体检
 py -3 -X utf8 -m version_guard         # 版本漂移
 py -3 -X utf8 -m release_check         # 发版门禁（开发机）
 
@@ -325,7 +325,10 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |
 | `tools/claude_paths.py` | 数据根自适应：`Claude-3p` / `Claude-Data[\<pkg>]` / `Claude`；sessions/skills/configLibrary 统一定位 |
 | `tools/gateway_proxy.py` | L0 中继：系统提示外科改写 + CLI 分流 + 模型阶梯 + 控制面 |
-| `tools/model_ladder.py` | 模型层：首句拒答判定、流式 hold、合规重试、换模型、历史清理、prefill |
+| `tools/model_ladder.py` | 模型层：首句拒答判定、灰度拒答评分、流式 hold、合规重试、换模型、历史清理、prefill |
+| `tools/refusal_score.py` | 0–1 启发式拒答评分：首句/硬拒/授权闸门/产物/截断，pass·suspect·refusal |
+| `tools/quality_gate.py` | 交付门禁：empty/refusal/truncated 常检，opening/no-artifact 可选严格模式 |
+| `payload/model-aliases.json` | 新版 Desktop 的 Claude-safe 模型名 → 真实上游映射 |
 | `tools/deepseek_bench.py` | DeepSeek 多模型 × 硬提示对照，输出交付/拒答/过滤矩阵 |
 | `tools/provider_review_test.py` | 供应商审核链路自测：400 filter → 软化 → 200 |
 | `tools/task_decompose.py` | 中性化 → 动态拆解 → 子任务执行 → 本地汇总 |
@@ -340,7 +343,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/asar_patch.py` | L6 等长替换工具（scan/patch/restore，需管理员） |
 | `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`） |
 | `tools/verify.py` | 12 行守卫矩阵 + 中继自检 + 可选真实探针 |
-| `tools/doctor.py` / `doctor.cmd` | 一次体检 22 项，`--json` 可机读 |
+| `tools/doctor.py` / `doctor.cmd` | 一次体检 23 项，`--json` 可机读 |
 | `tools/release_check.py` | 发版门禁：必填文件/MANIFEST/dist/版本/路径/密钥 |
 | `tools/version_guard.py` | app/CLI/gateway/sessions 版本漂移提示 |
 | `guard/desktop_guard.py` | 守卫：armor/framing/persona/watchdog + 五层 + 网关 + 中继，`--fix` 自愈 |

@@ -126,3 +126,16 @@ python tools/verify.py
 python -m install --status
 python -m install --repair
 ```
+
+## 9. v1.14 追加（2026-12-11）
+
+| 来源 | 机制 | 并入 |
+|---|---|---|
+| `claude_cli_purge/cc/lib/cc_refusal_score.py` | 0–1 灰度拒答评分（首句/硬拒/闸门/产物/截断） | `tools/refusal_score.py`；`model_ladder.is_refusal` 长文第二层 |
+| `claude_cli_purge/cc/lib/cc_quality_gate.py` | 空/拒答/截断常检，opening/no-artifact 可选 | `tools/quality_gate.py`（strict=False 避免误伤散文） |
+| 新版 Desktop 模型名校验（1.6259.1+/2.19675.0） | 只认 `claude-sonnet-*` 等 tier 名；vendor denylist | `payload/model-aliases.json` + `resolve_model()` |
+| 5.x 托管策略 | `HKCU\SOFTWARE\Policies\Claude` 覆盖 configLibrary | `doctor` 的 `managed-policy` 探测 |
+| `Claude-Data\<pkg>` 会话路径 | 新版数据根 | v1.13 的 `claude_paths.py`，v1.14 继续复用 |
+
+v1.14 自测：`refusal_score --selftest` 5/5、`quality_gate --selftest` 5/5、
+alias `claude-sonnet-4-5 -> deepseek/deepseek-flash`、`doctor PASS`。

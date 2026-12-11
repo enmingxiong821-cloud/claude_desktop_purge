@@ -43,8 +43,10 @@ REQUIRED = [
     "tools/gateway_proxy.py", "tools/gateway_switch.py", "tools/desktop_layers.py",
     "tools/ccdp_watchdog.py", "tools/verify.py", "tools/doctor.py",
     "tools/release_check.py", "tools/version_guard.py", "tools/claude_paths.py",
+    "tools/refusal_score.py", "tools/quality_gate.py",
     "payload/system-prompt-desktop-armor.txt", "payload/system-mode.txt",
     "payload/rules/workspace-rules.txt", "payload/tested-versions.json",
+    "payload/model-aliases.json",
 ]
 
 

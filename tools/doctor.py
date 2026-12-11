@@ -67,6 +67,26 @@ def _task_ready():
         return False
 
 
+def _policy_state():
+    """Newer Desktop honors HKCU\\SOFTWARE\\Policies\\Claude over configLibrary."""
+    ps = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                      "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    if not os.path.isfile(ps):
+        return "warn", "powershell missing"
+    cmd = ("if (Test-Path 'HKCU:\\SOFTWARE\\Policies\\Claude') { "
+           "(Get-ItemProperty 'HKCU:\\SOFTWARE\\Policies\\Claude').PSObject."
+           "Properties.Name -join ',' }")
+    try:
+        r = subprocess.run([ps, "-NoProfile", "-Command", cmd],
+                           capture_output=True, text=True, timeout=20)
+        vals = (r.stdout or "").strip()
+        if vals:
+            return "warn", "managed policy present: " + vals[:120]
+        return "ok", "no managed policy"
+    except Exception as e:
+        return "warn", "%s: %s" % (type(e).__name__, e)
+
+
 def _writable(p):
     try:
         p.mkdir(parents=True, exist_ok=True)
@@ -124,6 +144,9 @@ def check():
 
     data = claude_paths.pick_root()
     add("claude-data", "ok" if data.is_dir() else "warn", data)
+
+    ps, pd = _policy_state()
+    add("managed-policy", ps, pd)
 
     g = env_scan.gateway()
     add("gateway", "ok" if gs.is_proxy(g.get("base_url", "")) else "fail",

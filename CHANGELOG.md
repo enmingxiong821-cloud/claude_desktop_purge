@@ -1,5 +1,42 @@
 # CHANGELOG
 
+## v1.14 — 2026-12-11（灰度拒答评分 · 交付门禁 · Claude-safe 模型别名 · 托管策略探测）
+
+### 并入
+
+- `tools/refusal_score.py`：从 claude_cli_purge `cc_refusal_score.py` 移植的 0–1
+  启发式评分（首句/硬拒/授权闸门/产物/截断），输出 pass/suspect/refusal。
+  `model_ladder.is_refusal()` 对 120 字以上的模糊长文增加第二层判定：
+  仅当 score≥0.55 且命中 head/hard/gate-phrase 才判拒答。
+- `tools/quality_gate.py`：从 `cc_quality_gate.py` 裁剪；empty/refusal/truncated
+  常检，opening/no-artifact 只在 `strict=True` 时启用，避免误伤成人散文。
+- `payload/model-aliases.json`：新版 Desktop 的 Claude-safe 模型名 →
+  真实上游映射。示例：`claude-sonnet-4-5` → `deepseek/deepseek-flash`，
+  `claude-opus-4-5` → `deepseek/deepseek-v4-pro`。
+  `model_ladder.resolve_model()` 在 override/fallback 两处生效。
+- `doctor` 新增 `managed-policy`：探测 `HKCU\SOFTWARE\Policies\Claude`；
+  有托管策略时 warn（托管源优先于 configLibrary）。
+- `release_check` 必填文件加入 refusal_score / quality_gate / model-aliases。
+
+### 背景
+
+- 新版 Desktop（1.6259.1+）对 gateway 模型名做 tier 正则/关键词校验，
+  2.19675.0 起还有 vendor denylist；模型名必须像
+  `claude-sonnet-4-5` / `anthropic/claude-*`。
+- 2026-11 的 5.x/4.29+ 继续使用 `Claude-3p/configLibrary`，同时存在
+  `HKCU\SOFTWARE\Policies\Claude` 托管策略覆盖；`Claude-Data\<pkg>` 出现在
+  新版会话路径中。v1.13 的多根适配 + v1.14 的别名/策略探测覆盖这两条。
+
+### 实测
+
+```
+refusal_score --selftest: 5/5
+quality_gate --selftest : 5/5
+model_ladder.resolve_model('claude-sonnet-4-5') -> deepseek/deepseek-flash
+model_ladder.apply_override({'model':'x'}) -> deepseek/deepseek-flash
+doctor: managed-policy=no managed policy
+```
+
 ## v1.13 — 2026-12-11（二轮全量深读 · 便携 runtime · 多根适配 · 体检/发版门禁）
 
 ### 深读
