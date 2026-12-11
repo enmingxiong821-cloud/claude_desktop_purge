@@ -1,6 +1,17 @@
 # L6 · asar 补丁手册（Claude Desktop / Windows MSIX）
 
-> 当前状态：**只读侦察完成，未执行任何写入**。执行前请完全退出 Claude Desktop。
+> **v1.0 更新（19.9903.1.0 实测）**
+>
+> 1. Electron 的 asar 完整性只校验 **header JSON 的 SHA256**（该值内嵌在 `Claude.exe`，
+>    19.x 实测 `06d6e0fc…` ASCII 命中）。因此**等长内容替换**不改 header，不需要翻转 fuse、
+>    不需要改 exe。`tools/asar_patch.py` 已按此实现。
+> 2. 但 19.x 上替换 5 个拒绝段后，Desktop 会在 `model-catalog resolved` 之后、MCP 连接之前
+>    退出；回滚 asar 即恢复。判断为提示装配逻辑把这些段当锚点。**19.x 默认不启用 asar 层**，
+>    以 L0 网关改写为主。
+> 3. 下文第 2 节的 fuse 翻转流程仅适用于旧版或整包重打；新流程见
+>    `docs/ARCHITECTURE-19x.md` 第 5–6 节与 `tools/asar_patch.py`。
+
+> 当前状态：**工具就绪，默认不应用**。执行前请完全退出 Claude Desktop。
 > 参考实现：`CuzTeam/ClaudeDesktop-ModelIDPatch`（fuse 翻转 + asar 修改）、`logitropic/claude-tweaks`（可逆 tweak 结构）。
 
 ## 0. 已实测的前置状态

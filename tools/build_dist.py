@@ -9,9 +9,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDE_DIRS = {"dist", "__pycache__", ".git", ".mimosa"}
+EXCLUDE_DIRS = {"dist", "__pycache__", ".git", ".mimosa", "state"}
 EXCLUDE_NAMES = {"MANIFEST.sha256"}
-EXCLUDE_SUFFIX = (".pyc", ".bak")
+EXCLUDE_SUFFIX = (".pyc", ".bak", ".log", ".tmp")
 
 
 def iter_files():
