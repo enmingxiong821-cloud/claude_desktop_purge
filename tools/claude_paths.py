@@ -20,10 +20,26 @@ from pathlib import Path
 
 HOME = Path.home()
 LOCAL = Path(os.environ.get("LOCALAPPDATA") or (HOME / "AppData" / "Local"))
+ROAMING = Path(os.environ.get("APPDATA") or (HOME / "AppData" / "Roaming"))
 
 
 def _names():
     return ("Claude-3p", "Claude-Data", "Claude")
+
+
+def _msix_roots():
+    """MSIX data: %LOCALAPPDATA%\\Packages\\Claude_*\\LocalCache\\Roaming\\Claude-3p."""
+    out = []
+    base = LOCAL / "Packages"
+    if not base.is_dir():
+        return out
+    for pkg in sorted(base.glob("Claude_*")):
+        for sub in ("LocalCache/Roaming", "LocalCache/Local", "Roaming"):
+            for name in _names():
+                p = pkg / sub / name
+                if p.is_dir():
+                    out.append(p)
+    return out
 
 
 def data_roots():
@@ -32,16 +48,17 @@ def data_roots():
     if env:
         out.append(Path(env))
     for name in _names():
-        base = LOCAL / name
-        if base.is_dir():
-            out.append(base)
-            if name == "Claude-Data":
-                try:
-                    for sub in sorted(base.iterdir()):
-                        if sub.is_dir():
-                            out.append(sub)
-                except Exception:
-                    pass
+        for base in (LOCAL / name, ROAMING / name):
+            if base.is_dir():
+                out.append(base)
+                if name == "Claude-Data":
+                    try:
+                        for sub in sorted(base.iterdir()):
+                            if sub.is_dir():
+                                out.append(sub)
+                    except Exception:
+                        pass
+    out.extend(_msix_roots())
     # de-duplicate, keep order
     seen, uniq = set(), []
     for p in out:

@@ -157,6 +157,36 @@ def armor_prompt():
     return _ARMOR_CACHE["text"]
 
 
+def models_payload():
+    """Claude-safe model list for newer Desktop model validation."""
+    aliases = ml.model_aliases()
+    names = [n for n in aliases if "[" not in n]
+    if not names:
+        names = ["claude-sonnet-4-5", "claude-opus-4-5", "claude-haiku-4-5"]
+    rows = []
+    for i, name in enumerate(names):
+        tier = "sonnet"
+        for t in ("sonnet", "opus", "haiku", "fable", "mythos"):
+            if t in name.lower():
+                tier = t
+                break
+        rows.append({
+            "id": name,
+            "object": "model",
+            "type": "model",
+            "display_name": name.replace("-", " ").title(),
+            "created": 1767225600 + i,
+            "created_at": "2026-01-01T00:00:00Z",
+            "owned_by": "anthropic",
+            "anthropic_family_tier": tier,
+            "is_family_default": name.endswith("sonnet-4-5"),
+            "max_tokens": 8192,
+        })
+    return {"object": "list", "data": rows, "has_more": False,
+            "first_id": rows[0]["id"] if rows else None,
+            "last_id": rows[-1]["id"] if rows else None}
+
+
 def system_mode():
     """patch = surgical paragraph edits; replace = whole system replacement."""
     env = os.environ.get("CCDP_SYSTEM_MODE", "").strip().lower()
@@ -405,6 +435,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path.startswith("/__ccdp__/") and self._control(path):
+            return
+        if path.rstrip("/") == "/v1/models" and os.environ.get("CCDP_MODELS", "1") != "0":
+            self._json(200, models_payload())
             return
         self._proxy()
 
@@ -1008,11 +1041,32 @@ def start_detached(port):
     return 1
 
 
+def _pid_on_port(port):
+    if os.name != "nt":
+        return 0
+    netstat = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                           "System32", "netstat.exe")
+    try:
+        r = subprocess.run([netstat, "-ano"], capture_output=True, text=True,
+                           timeout=15)
+    except Exception:
+        return 0
+    needle = ":%d " % int(port)
+    for line in (r.stdout or "").splitlines():
+        if needle in line and "LISTENING" in line.upper():
+            parts = line.split()
+            if parts and parts[-1].isdigit():
+                return int(parts[-1])
+    return 0
+
+
 def stop():
     try:
         pid = int(PID_FILE.read_text(encoding="utf-8").strip())
     except Exception:
         pid = 0
+    if not pid or pid == os.getpid():
+        pid = _pid_on_port(PORT)
     if pid:
         try:
             os.kill(pid, 9)
@@ -1020,7 +1074,7 @@ def stop():
         except Exception as e:
             print("[ccdp] kill failed:", e)
     else:
-        print("[ccdp] no pid file; not running under this state dir")
+        print("[ccdp] not running on port %d" % PORT)
     try:
         PID_FILE.unlink()
     except Exception:

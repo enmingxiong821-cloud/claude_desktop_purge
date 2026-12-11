@@ -10,6 +10,7 @@ usage:
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import socket
@@ -89,6 +90,23 @@ def _policy_state():
         return "warn", "%s: %s" % (type(e).__name__, e)
 
 
+def _models_api():
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", gs.PROXY_PORT, timeout=5)
+        c.request("GET", "/v1/models")
+        r = c.getresponse()
+        d = json.loads(r.read().decode("utf-8"))
+        c.close()
+        ids = [str(x.get("id") or "") for x in (d.get("data") or [])
+               if isinstance(x, dict)]
+        claude = [x for x in ids if "claude" in x.lower() or
+                  x.split("-")[0] in ("sonnet", "opus", "haiku")]
+        return ("ok" if r.status == 200 and claude else "warn",
+                "status=%s ids=%s" % (r.status, ",".join(ids[:4]) or "none"))
+    except Exception as e:
+        return "warn", "%s: %s" % (type(e).__name__, e)
+
+
 def _writable(p):
     try:
         p.mkdir(parents=True, exist_ok=True)
@@ -156,6 +174,8 @@ def check():
 
     add("relay", "ok" if _port(gs.PROXY_PORT) else "fail",
         "127.0.0.1:%d" % gs.PROXY_PORT)
+    ms, md = _models_api()
+    add("models-api", ms, md)
     add("watchdog-lock", "ok" if _port(3431) else "warn",
         "127.0.0.1:3431 %s" % ("in use (loop running)" if _port(3431) else "free"))
 

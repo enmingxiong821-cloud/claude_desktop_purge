@@ -1,5 +1,41 @@
 # CHANGELOG
 
+## v1.17 — 2026-12-11（MSIX 数据根 · Claude-safe /v1/models · relay 停止兜底）
+
+### 数据根
+
+- `claude_paths.py` 新增 MSIX 路径：
+  `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude-3p`，
+  同时支持 `LocalCache\Local`、`Roaming` 变体与 `%APPDATA%\Claude-3p`。
+  `env_scan` / `gateway_switch` / `desktop_layers` 自动继承。
+- Windows MSIX 与旧 `Claude-3p` 并存时，按 configLibrary/sessions 实际存在选择。
+
+### 模型发现
+
+- 3429 新增 `GET /v1/models`：
+  - 返回 `claude-sonnet-4-5` / `claude-opus-4-5` / `claude-haiku-4-5`；
+  - 字段含 `id/object/type/display_name/created/created_at/owned_by/
+    anthropic_family_tier/is_family_default/max_tokens`；
+  - `CCDP_MODELS=0` 可关闭，回退上游透传。
+- 新版 Desktop 走模型发现时只看到 Claude-safe 名，不再因为
+  `deepseek/...` 被 tier 正则/vendor denylist 丢弃。
+- `doctor` 新增 `models-api`：实际请求 3429 `/v1/models` 并检查返回 ID。
+
+### relay
+
+- `gateway_proxy --stop` 增加 stale pid 兜底：pid 文件失效时用
+  `netstat -ano` 找 3429 监听 PID 再终止；重启不再出现“already listening”假象。
+
+### 实测
+
+```
+GET /v1/models -> 200
+  ['claude-sonnet-4-5','claude-opus-4-5','claude-haiku-4-5']
+doctor models-api: status=200 ids=claude-sonnet-4-5,...
+gateway_proxy --stop -> stopped pid=59196
+gateway_proxy --start -> started pid=58800
+```
+
 ## v1.16 — 2026-12-11（OPSEC 工具化：代理/隧道/爬取模板/清理）
 
 ### 新增
