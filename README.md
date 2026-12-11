@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.20
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.21
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -12,14 +12,28 @@
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubusercontent.com/enmingxiong821-cloud/claude_desktop_purge/main/bootstrap.ps1 -UseBasicParsing | iex"
 ```
 
-或下载仓库后双击 `bootstrap.cmd` / `install.cmd`。
+或下载仓库后双击 `start.cmd`（管理员菜单） / `bootstrap.cmd` / `install.cmd`。
+
+`start.cmd` 菜单：
+
+```text
+[1] 安装 / 更新
+[2] 状态 / 体检
+[3] 一键修复
+[4] 卸载
+[5] OPSEC
+[0] 退出
+```
+
+所有 `.cmd` 入口自动 UAC 提权；`install.py` 直接运行时也会对
+安装/卸载/修复动作自提权（`--no-elevate` 可关闭）。
 
 `bootstrap.ps1` 做五件事：
 
 1. 下载 `main.zip` 到 `%LOCALAPPDATA%\ccdp\repo`（稳定路径，升级保留 `state/`）；
 2. 自动找 Python 3（`py -3` → `python` → `python3` → 常见安装路径）；
 3. 找不到就下载 **python.org embeddable** 到 `%LOCALAPPDATA%\ccdp\runtime\python`，
-   不需要管理员、不需要 PATH、不需要 winget；
+   运行时本身不需要管理员；安装入口会 UAC 提权，不需要 PATH 或 winget；
 4. 仍失败才回退 `winget install Python.Python.3.12`；
 5. 运行 `install.py`，参数透传（`--dry-run` / `--uninstall` / `--no-autostart` / `--status` / `--repair`）。
 
@@ -393,8 +407,9 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 
 | 文件 | 作用 |
 |---|---|
-| `bootstrap.ps1` / `bootstrap.cmd` | 零文件一键：下载仓库 → 找/装 Python → 运行 install；参数透传 |
-| `install.py` / `install.cmd` | 一键安装/刷新；自动探测 Claude 与用户目录；含 framing/persona |
+| `bootstrap.ps1` / `bootstrap.cmd` | 零文件一键：下载仓库 → 找/装 Python → 运行 install；参数透传；自动提权 |
+| `start.cmd` / `_elevate.vbs` | 管理员菜单：安装 / 体检 / 修复 / 卸载 / OPSEC；UAC 自提升 |
+| `install.py` / `install.cmd` | 一键安装/刷新；自动探测 Claude 与用户目录；含 framing/persona；自提权 |
 | `uninstall.cmd` | 一键回滚（网关/五层/framing/persona/自启/中继） |
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |
 | `tools/claude_paths.py` | 数据根自适应：`Claude-3p` / `Claude-Data[\<pkg>]` / `Claude` / MSIX `Packages\Claude_*\LocalCache\Roaming\Claude-3p`；sessions/skills/configLibrary 统一定位 |

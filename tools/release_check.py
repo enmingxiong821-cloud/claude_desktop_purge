@@ -38,7 +38,7 @@ def digest(p):
 REQUIRED = [
     "README.md", "CHANGELOG.md", "LICENSE",
     "bootstrap.ps1", "bootstrap.cmd", "install.py", "install.cmd",
-    "uninstall.cmd", "doctor.cmd",
+    "uninstall.cmd", "doctor.cmd", "start.cmd", "_elevate.vbs",
     "guard/desktop_guard.py",
     "tools/gateway_proxy.py", "tools/gateway_switch.py", "tools/desktop_layers.py",
     "tools/ccdp_watchdog.py", "tools/verify.py", "tools/doctor.py",

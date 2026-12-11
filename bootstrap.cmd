@@ -1,5 +1,13 @@
 @echo off
 setlocal
+cd /d "%~dp0"
+
+net session >nul 2>&1
+if not "%errorlevel%"=="0" (
+  wscript //nologo "%~dp0_elevate.vbs" "%~f0" "%*"
+  exit /b
+)
+
 rem bootstrap.cmd — double-click entry: download/refresh repo, then install.
 set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 if not exist "%PS%" set "PS=powershell"
@@ -10,4 +18,5 @@ if not "%RC%"=="0" (
   echo [!] bootstrap failed with code %RC%
   pause
 )
+if "%RC%"=="0" pause
 endlocal & exit /b %RC%

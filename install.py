@@ -14,8 +14,10 @@ Usage:
   python install.py --no-autostart
 """
 import argparse
+import ctypes
 import os
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +25,33 @@ ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT / "tools"
 sys.path.insert(0, str(TOOLS))
 PORT = 3429
+
+
+def is_admin():
+    if os.name != "nt":
+        return True
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def elevate():
+    """Relaunch this installer with UAC; returns True when a child was launched."""
+    if os.name != "nt" or is_admin():
+        return False
+    argv = [sys.executable, str(Path(__file__).resolve())] + sys.argv[1:]
+    params = subprocess.list2cmdline(argv)
+    try:
+        rc = ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", sys.executable, params, str(ROOT), 1)
+        if rc <= 32:
+            print("[X] UAC cancelled or launch failed (code %s)" % rc)
+            return False
+        return True
+    except Exception as e:
+        print("[X] elevate failed:", e)
+        return False
 
 
 def run(mod, *args, critical=True):
@@ -119,7 +148,14 @@ def main():
     ap.add_argument("--no-autostart", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--repair", action="store_true")
+    ap.add_argument("--no-elevate", action="store_true")
     a = ap.parse_args()
+
+    if (not a.no_elevate and not a.status and not a.dry_run
+            and not is_admin()):
+        if elevate():
+            return 0
+        return 2
 
     print("=== Claude Desktop purge installer ===")
     print("repo:", ROOT)

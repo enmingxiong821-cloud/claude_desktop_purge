@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## v1.21 — 2026-12-11（管理员入口 · 菜单 · 一键使用）
+
+- 所有 `.cmd` 入口自动 UAC 提权：`install.cmd` / `uninstall.cmd` /
+  `doctor.cmd` / `opsec.cmd` / `bootstrap.cmd`。
+- 新增 `start.cmd` 管理员菜单：安装/更新、状态/体检、修复、卸载、OPSEC、退出。
+- 新增 `_elevate.vbs`：批处理自提升，避免写一堆 PowerShell 转义。
+- `install.py` 直接运行时对安装/卸载/修复自提权；`--no-elevate` 可关闭；
+  `--status` / `--dry-run` 保持只读不提权。
+- 入口优先使用 `runtime\python\python.exe`，回退 `py -3` / `python`。
+
+### 实测
+
+```
+install --dry-run / --status: rc=0
+guard / doctor / release_check: PASS
+一键下载分支: doctor PASS
+```
+
 ## v1.20 — 2026-12-11（全项目审查修复：watchdog task / OPSEC 校验 / 审查报告）
 
 - `desktop_guard.watchdog_state()` 同时检查 Startup 和计划任务
