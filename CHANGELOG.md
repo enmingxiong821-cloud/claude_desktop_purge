@@ -45,11 +45,24 @@
 
 ```
 bootstrap -Portable --dry-run: 下载 10.6M → Python 3.12.10 → install --dry-run rc=0
+bootstrap -Portable（真实安装，下载分支）:
+  repo=%LOCALAPPDATA%\ccdp\repo → 五层/framing/persona/网关/watchdog → verify PASS
+bootstrap -Portable --status（下载分支）:
+  manifest 54 files ok · doctor PASS · version OK
 env_scan / desktop_layers --status / gateway_switch --status: 全 ok
-doctor: PASS（manifest 待 build 后转 ok）
+doctor: PASS（manifest 54 files ok）
+release_check --live: PASS
 version_guard: app/CLI/gateway/sessions 全 ok
 guard: 12 行全 ok · overall OK
+provider_review_test: scrub PASS · soften PASS
+Claude-Data 根模拟: configLibrary / desktop_config / sessions / skills 全部命中
 ```
+
+### 补强
+
+- `gateway_switch` 从 `.bak-ccdp-*` 恢复原始 upstream；state 丢失也能卸回 3425。
+- `bootstrap` 的 archive URL 加时间戳，规避 GitHub CDN 旧包缓存。
+- `MANIFEST` 文本 LF 归一化（含 LICENSE），下载包与工作树一致。
 
 ## v1.12 — 2026-12-11（甲不掉：守卫/自愈/卸甲 + 零文件一键）
 

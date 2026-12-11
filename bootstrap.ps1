@@ -20,7 +20,7 @@ $ErrorActionPreference = "Stop"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
 
 $RepoUrl = "https://github.com/enmingxiong821-cloud/claude_desktop_purge"
-$ZipUrl  = "$RepoUrl/archive/refs/heads/main.zip"
+$ZipUrl  = "$RepoUrl/archive/refs/heads/main.zip?t=" + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 $Root    = Join-Path $env:LOCALAPPDATA "ccdp"
 $Repo    = Join-Path $Root "repo"
 $RtDir   = Join-Path $Root "runtime\python"

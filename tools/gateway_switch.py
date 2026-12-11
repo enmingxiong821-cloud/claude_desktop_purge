@@ -92,6 +92,19 @@ def read(p):
     return json.load(io.open(p, encoding="utf-8"))
 
 
+def original_from_backups(p):
+    """Recover the pre-relay URL from the newest .bak-ccdp-* config."""
+    for bak in sorted(glob.glob(p + ".bak-ccdp-*"), reverse=True):
+        try:
+            d = read(bak)
+        except Exception:
+            continue
+        u = d.get("inferenceGatewayBaseUrl", "")
+        if u and not is_proxy(u):
+            return u
+    return ""
+
+
 def atomic_write_json(path, obj):
     folder = os.path.dirname(path)
     fd, tmp = tempfile.mkstemp(prefix=".ccdp-", suffix=".tmp", dir=folder)
@@ -224,7 +237,9 @@ def cmd_install(force, do_start):
     # no usable state (fresh clone / new bootstrap path), fall back to the known
     # default instead of recording the relay as its own upstream.
     if not st.get("original") or is_proxy(st.get("original", "")):
-        st["original"] = url if not is_proxy(url) else "http://127.0.0.1:3425"
+        st["original"] = (url if not is_proxy(url)
+                          else original_from_backups(p)
+                          or "http://127.0.0.1:3425")
         st["config"] = p
         st["at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         write_state(st)
@@ -240,8 +255,10 @@ def cmd_restore(force):
     p = applied_config()
     st = read_state()
     target = st.get("original") or ""
+    if p and (not target or is_proxy(target)):
+        target = original_from_backups(p) or target
     if not target:
-        print("[X] no recorded original URL; pass nothing else, state file:", STATE_FILE)
+        print("[X] no recorded original URL; state file:", STATE_FILE)
         return 2
     if desktop_running() and not force:
         print("[!] Claude Desktop is running; close it or pass --force.")
