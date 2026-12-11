@@ -17,3 +17,6 @@ dist/*.zip
 # Mimosa runtime state
 .mimosa/
 **/.mimosa/
+
+# Local runtime state / probes / logs
+state/
