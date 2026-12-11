@@ -28,13 +28,15 @@ import time
 from urllib.parse import urlparse, urlunparse
 from pathlib import Path
 
+import claude_paths  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 STATE = ROOT / "state"
 STATE_FILE = STATE / "gateway-switch.json"
 PID_FILE = STATE / "proxy.pid"
 LOCAL = os.environ.get("LOCALAPPDATA") or ""
-LIB = os.path.join(LOCAL, "Claude-3p", "configLibrary")
+LIB = str(claude_paths.config_library())
 PROXY_HOST = "127.0.0.1"
 PROXY_PORT = 3429
 

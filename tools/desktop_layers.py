@@ -45,9 +45,12 @@ CFG = Path(os.environ.get("CLAUDE_CONFIG_DIR") or (HOME / ".claude"))
 CLAUDE_MD = CFG / "CLAUDE.md"
 SETTINGS = CFG / "settings.json"
 LOCAL = Path(os.environ.get("LOCALAPPDATA") or (HOME / "AppData" / "Local"))
-DESK_CFG = LOCAL / "Claude-3p" / "claude_desktop_config.json"
-SKILL_ROOT = LOCAL / "Claude-3p" / "local-agent-mode-sessions" / "skills-plugin"
-SESSION_GLOB = str(LOCAL / "Claude-3p" / "claude-code-sessions" / "*" / "*" / "local_*.json")
+import claude_paths  # noqa: E402
+
+DATA_ROOT = claude_paths.pick_root()
+DESK_CFG = claude_paths.desktop_config(DATA_ROOT)
+SKILL_ROOT = DATA_ROOT / "local-agent-mode-sessions" / "skills-plugin"
+SESSION_GLOB = str(DATA_ROOT / "claude-code-sessions" / "*" / "*" / "local_*.json")
 
 MD_MARK = "<!-- ccdp:workspace-rules -->"
 MD_END = "<!-- /ccdp:workspace-rules -->"
@@ -312,7 +315,7 @@ def remove_mcp():
 
 # ---------------- L4 skills ----------------
 def skill_dirs():
-    return sorted(glob.glob(str(SKILL_ROOT / "*" / "*")))
+    return claude_paths.skill_dirs(DATA_ROOT)
 
 
 def status_skill():
@@ -382,7 +385,7 @@ def remove_skill():
 
 # ---------------- L5 sessions ----------------
 def sessions():
-    return sorted(glob.glob(SESSION_GLOB))
+    return claude_paths.session_files(DATA_ROOT)
 
 
 def status_sessions():

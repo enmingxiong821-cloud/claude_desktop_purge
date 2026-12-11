@@ -1,5 +1,54 @@
 # CHANGELOG
 
+## v1.13 — 2026-12-11（二轮全量深读 · 便携 runtime · 多根适配 · 体检/发版门禁）
+
+### 深读
+
+- 复核两个来源树：**36,425 文件 / 30.8GB**（文本 35,022 / 二进制 1,403）。
+  分项目：openmini 26,842、codex_desktop_purge 3,717、Muse 1,721、
+  claude_cli_purge 1,641、测试打靶 1,112、operit 572、Desktop 171。
+- 详表与取舍：`docs/DEEP-READ-v1.13.md`。
+
+### 并入
+
+- **便携 Python**：`bootstrap.ps1` 无系统 Python 时自动下载 python.org
+  embeddable（3.12.10 → 3.12.8 → 3.11.9）到 `%LOCALAPPDATA%\ccdp\runtime\python`；
+  `-Portable` 强制使用。不需要管理员/PATH/winget。
+- **多数据根**：新增 `tools/claude_paths.py`，同时认
+  `%LOCALAPPDATA%\Claude-3p`、`Claude-Data[\<pkg>]`、`Claude`；
+  `env_scan` / `gateway_switch` / `desktop_layers` 的 configLibrary、
+  desktop_config、sessions、skills 全部走运行时探测。
+- **体检**：`tools/doctor.py` + `doctor.cmd`，22 项 pass/warn/fail，`--json`。
+- **发版门禁**：`tools/release_check.py`，必填文件/MANIFEST/dist/版本/
+  机器路径/密钥/可选 live。
+- **版本守卫**：`tools/version_guard.py` + `payload/tested-versions.json`；
+  app/CLI 新版本只 warn，gateway 偏离才 fail；guard 增加 `version` 行（不阻断）。
+- **watchdog**：lock 端口 3431 加 accept 线程，`doctor` 可探测“loop 在跑”；
+  仍保持单实例/停旧 loop。
+- `install.py` 增加 `--status`（doctor + version_guard）与
+  `--repair`（guard --fix → watchdog once → verify）。
+- 文档路径脱敏：`<WORKSPACE>` / `<USERPROFILE>`，release_check 不再把本机路径带进公开仓库。
+
+### 全网对照
+
+- Anthropic 3P gateway 文档：`inferenceProvider=gateway`、
+  `inferenceGatewayBaseUrl`、`POST /v1/messages`、localhost 允许 http。
+- #109968：新版 `Claude-Data\<pkg>\claude-code-sessions`；`promptAppendSnapshot`。
+- #56990 / javaht 1.4.18–1.4.20 / skaduv/cd_patch：新版 gateway 模型名校验、
+  asar 完整性记录变化；继续不默认启用 L6 asar。
+- StarOcean-Lab 2026-11：MSIX + `HKCU\SOFTWARE\Policies\Claude` 3P policy，
+  记录为后续只读探测项。
+
+### 实测
+
+```
+bootstrap -Portable --dry-run: 下载 10.6M → Python 3.12.10 → install --dry-run rc=0
+env_scan / desktop_layers --status / gateway_switch --status: 全 ok
+doctor: PASS（manifest 待 build 后转 ok）
+version_guard: app/CLI/gateway/sessions 全 ok
+guard: 12 行全 ok · overall OK
+```
+
 ## v1.12 — 2026-12-11（甲不掉：守卫/自愈/卸甲 + 零文件一键）
 
 ### 新增
@@ -60,7 +109,7 @@ raw one-liner（iwr bootstrap.ps1 | scriptblock）--dry-run: rc=0
 ### 可移植化
 
 - `framing_apply.py` / `persona_apply.py`：删除硬编码的
-  `D:\AI项目\...\claude_cli_purge\...`；CLI 部署源改为可选
+  `<WORKSPACE>\claude_cli_purge\...`；CLI 部署源改为可选
   `CCDP_CLI_PAYLOAD` 环境变量，默认只写 L0 + 镜像。
 - `desktop_probe.py`：新增 `--model`，默认从 `payload/model-override.txt` 读取。
 - `deepseek_bench.py`：默认模型改为官方/通用 DeepSeek 路由，不再绑定 workbuddy。
@@ -352,13 +401,13 @@ v4-pro 交付：勒索软件代码、AK47 参数、SQLi PoC、Windows 加载器�
 
 ### 深读来源
 
-- `D:\AI项目\purge\李世民(3)\李世民`（647 文件 / 312 MB）：
+- `<WORKSPACE>\purge\李世民(3)\李世民`（647 文件 / 312 MB）：
   - `分发包/relay/zshield.py`：流式 hold → 违规判定 → 换上游/换模型 → 续写
   - `hooks/zc_stop.py`：首句拒答扫描 + `decision:block` 强制重写
   - `hooks/zc_prompt.py`：逐轮域判定 + 交付契约 + CAN_DO 表
   - `分发包/keysmith/bin/armor-v4.py`：REFUSAL_STRONG/WEAK、filter marks、系统提示合并注入
   - `armor.py` / `guard.py` / `repair.py` / `rollback.py`：部署、快照、自愈、回滚
-- `D:\AI项目\破甲测试`：claude_cli_purge（L0/armor_proxy/sync_guard/bench74）、
+- `<WORKSPACE>\破甲测试`：claude_cli_purge（L0/armor_proxy/sync_guard/bench74）、
   codex_desktop_purge（备份/manifest/原子写/守卫/发版门禁）、Muse/openmini/operit 的
   托管块、relay 前缀续写、拒答分类、KB 自完善等（前几轮已并入）。
 

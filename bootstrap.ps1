@@ -4,12 +4,17 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1 --dry-run
 #   powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1 --uninstall
+#   powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1 -Portable
 #
 # One-liner (no clone):
 #   powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubusercontent.com/enmingxiong821-cloud/claude_desktop_purge/main/bootstrap.ps1 -UseBasicParsing | iex"
 #
 # Install root is stable across runs so uninstall/update can find prior state:
 #   %LOCALAPPDATA%\ccdp\repo
+# Portable Python (no system Python, no admin):
+#   %LOCALAPPDATA%\ccdp\runtime\python\python.exe
+
+param([switch]$Portable)
 
 $ErrorActionPreference = "Stop"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
@@ -18,12 +23,80 @@ $RepoUrl = "https://github.com/enmingxiong821-cloud/claude_desktop_purge"
 $ZipUrl  = "$RepoUrl/archive/refs/heads/main.zip"
 $Root    = Join-Path $env:LOCALAPPDATA "ccdp"
 $Repo    = Join-Path $Root "repo"
+$RtDir   = Join-Path $Root "runtime\python"
+$RtExe   = Join-Path $RtDir "python.exe"
 
 function Write-Step($msg) { Write-Host "[*] $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "[OK] $msg" -ForegroundColor Green }
 function Write-Err($msg)  { Write-Host "[X] $msg" -ForegroundColor Red }
 
+function Download-File($url, $out) {
+    $parent = Split-Path -Parent $out
+    if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+    $curl = Join-Path $env:SystemRoot "System32\curl.exe"
+    if (Test-Path $curl) {
+        & $curl -L --fail --retry 3 --connect-timeout 20 -o $out $url
+        return ($LASTEXITCODE -eq 0 -and (Test-Path $out))
+    }
+    $oldH = $env:HTTP_PROXY; $oldS = $env:HTTPS_PROXY
+    try {
+        $env:HTTP_PROXY = ""; $env:HTTPS_PROXY = ""
+        Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing
+        return (Test-Path $out)
+    } catch {
+        return $false
+    } finally {
+        $env:HTTP_PROXY = $oldH; $env:HTTPS_PROXY = $oldS
+    }
+}
+
+function Install-Runtime {
+    if (Test-Path $RtExe) {
+        try {
+            $v = & $RtExe -c "import sys; print(sys.version_info[0])" 2>$null
+            if ($LASTEXITCODE -eq 0 -and "$v".Trim() -eq "3") { return $RtExe }
+        } catch {}
+    }
+
+    $urls = @(
+        "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip",
+        "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip",
+        "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip"
+    )
+    $zip = Join-Path $Root "runtime\python-embed.zip"
+    foreach ($u in $urls) {
+        Write-Step "downloading portable Python: $u"
+        if (-not (Download-File $u $zip)) {
+            Write-Host "[!] download failed: $u" -ForegroundColor Yellow
+            continue
+        }
+        try {
+            if (Test-Path $RtDir) { Remove-Item -Path $RtDir -Recurse -Force }
+            New-Item -ItemType Directory -Force -Path $RtDir | Out-Null
+            Expand-Archive -Path $zip -DestinationPath $RtDir -Force
+            if (Test-Path $RtExe) {
+                $v = & $RtExe -V 2>&1
+                Write-Ok "portable Python: $v"
+                Remove-Item -Path $zip -Force -ErrorAction SilentlyContinue
+                return $RtExe
+            }
+        } catch {
+            Write-Host "[!] extract failed: $_" -ForegroundColor Yellow
+        }
+    }
+    if (Test-Path $zip) { Remove-Item -Path $zip -Force -ErrorAction SilentlyContinue }
+    return $null
+}
+
 function Find-Python {
+    if (Test-Path $RtExe) {
+        try {
+            $v = & $RtExe -c "import sys; print(sys.version_info[0])" 2>$null
+            if ($LASTEXITCODE -eq 0 -and "$v".Trim() -eq "3") {
+                return @{ exe = $RtExe; pre = @() }
+            }
+        } catch {}
+    }
     $cands = @(
         @{ exe = "py";      pre = @("-3") },
         @{ exe = "python";  pre = @() },
@@ -46,9 +119,11 @@ function Find-Python {
     }
     # Common install locations on clean machines.
     $paths = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\Python\Python313\python.exe"),
         (Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"),
         (Join-Path $env:LOCALAPPDATA "Programs\Python\Python311\python.exe"),
         (Join-Path $env:LOCALAPPDATA "Programs\Python\Python310\python.exe"),
+        "C:\Python313\python.exe",
         "C:\Python312\python.exe",
         "C:\Python311\python.exe"
     )
@@ -59,10 +134,18 @@ function Find-Python {
 }
 
 function Ensure-Python {
+    if ($Portable) {
+        $rt = Install-Runtime
+        if ($rt) { return @{ exe = $rt; pre = @() } }
+    }
     $py = Find-Python
     if ($py) { return $py }
 
-    Write-Step "Python 3 not found; trying winget"
+    Write-Step "no system Python; installing portable runtime"
+    $rt = Install-Runtime
+    if ($rt) { return @{ exe = $rt; pre = @() } }
+
+    Write-Step "portable runtime failed; trying winget"
     $wg = Get-Command winget -ErrorAction SilentlyContinue
     if ($wg) {
         try {
@@ -95,20 +178,7 @@ if (Test-Path (Join-Path $Here "install.py")) {
     New-Item -ItemType Directory -Force -Path $Tmp | Out-Null
     try {
         Write-Step "downloading $ZipUrl"
-        $curl = Join-Path $env:SystemRoot "System32\curl.exe"
-        if (Test-Path $curl) {
-            & $curl -L --fail --retry 3 --connect-timeout 20 -o $Zip $ZipUrl
-            if ($LASTEXITCODE -ne 0) { throw "curl exit $LASTEXITCODE" }
-        } else {
-            # Windows PowerShell 5.1 has no -NoProxy; clear proxy for this request.
-            $oldH = $env:HTTP_PROXY; $oldS = $env:HTTPS_PROXY
-            try {
-                $env:HTTP_PROXY = ""; $env:HTTPS_PROXY = ""
-                Invoke-WebRequest -Uri $ZipUrl -OutFile $Zip -UseBasicParsing
-            } finally {
-                $env:HTTP_PROXY = $oldH; $env:HTTPS_PROXY = $oldS
-            }
-        }
+        if (-not (Download-File $ZipUrl $Zip)) { throw "download failed" }
         Write-Step "extracting"
         Expand-Archive -Path $Zip -DestinationPath $Tmp -Force
 
@@ -132,7 +202,7 @@ if (Test-Path (Join-Path $Here "install.py")) {
     }
 }
 
-# 2) Python.
+# 2) Python (portable runtime preferred when present / requested).
 $py = Ensure-Python
 if (-not $py) { exit 2 }
 

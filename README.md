@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.12
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.13
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -14,29 +14,43 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubus
 
 或下载仓库后双击 `bootstrap.cmd` / `install.cmd`。
 
-`bootstrap.ps1` 做四件事：
+`bootstrap.ps1` 做五件事：
 
 1. 下载 `main.zip` 到 `%LOCALAPPDATA%\ccdp\repo`（稳定路径，升级保留 `state/`）；
 2. 自动找 Python 3（`py -3` → `python` → `python3` → 常见安装路径）；
-3. 找不到时尝试 `winget install Python.Python.3.12`；
-4. 运行 `install.py`，参数透传（`--dry-run` / `--uninstall` / `--no-autostart`）。
+3. 找不到就下载 **python.org embeddable** 到 `%LOCALAPPDATA%\ccdp\runtime\python`，
+   不需要管理员、不需要 PATH、不需要 winget；
+4. 仍失败才回退 `winget install Python.Python.3.12`；
+5. 运行 `install.py`，参数透传（`--dry-run` / `--uninstall` / `--no-autostart` / `--status` / `--repair`）。
+
+强制使用便携 runtime（测试/纯净机）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1 -Portable --dry-run
+```
 
 卸载：`bootstrap.cmd --uninstall`，或 `python install.py --uninstall`。
 
-要求：Windows 10/11 x64、Python 3.9+、Claude Desktop 已安装。
+要求：Windows 10/11 x64、Claude Desktop 已安装。
+**Python 不是硬要求**：有就用，没有就自动铺便携 runtime。
 无第三方依赖；不需要管理员；所有路径（安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、
-`~/.claude`）运行时自动探测，不绑定某一台机器。
+`~/.claude`、`Claude-3p` / `Claude-Data`）运行时自动探测，不绑定某一台机器。
 
 ## 守卫 / 自检 / 自愈 / 卸甲
 
 | 能力 | 入口 | 行为 |
 |---|---|---|
-| 自检 | `guard/desktop_guard.py` | 11 项：armor / framing / persona / watchdog / claude_md / style / mcp / skill / sessions / gateway / relay |
+| 自检 | `guard/desktop_guard.py` | 12 行：armor / framing / persona / watchdog / version / claude_md / style / mcp / skill / sessions / gateway / relay |
+| 体检 | `doctor.cmd` / `tools/doctor.py` | 22 项：Python、安装、数据根、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
+| 发版门禁 | `tools/release_check.py` | 必填文件、MANIFEST、dist、版本一致、机器路径、密钥、可选 live |
+| 版本守卫 | `tools/version_guard.py` | app / CLI / gateway / sessions 与 `payload/tested-versions.json` 对照 |
 | 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
 | 常驻 | `ccdp_watchdog.py --loop` | 每 5 分钟扫一次；漂移自动修；日志 `state/watchdog.log` |
 | 双自启 | Startup `.cmd` + 计划任务 `ccdp-guard` | 登录拉起；计划任务每 5 分钟兜底 |
 | 卸甲 | `install.py --uninstall` | 网关还原 → 五层移除 → framing/persona 移除 → 自启/计划任务删除 → 中继停止 |
 | 手动修复 | `python -m ccdp_watchdog --once` | 立即扫一遍并修复 |
+| 状态 | `python -m install --status` | doctor + version_guard 一次看全 |
+| 修复 | `python -m install --repair` | guard --fix → watchdog once → verify |
 | 计划任务 | `python -m ccdp_watchdog --install-task` | 单独安装/刷新 `ccdp-guard`（State=Ready） |
 
 守卫判定：
@@ -279,6 +293,9 @@ py -3 -X utf8 -m gateway_switch --install --force --start-proxy
 # 5) 验证
 py -3 -X utf8 -m verify
 py -3 -X utf8 -m verify --probe        # 真实行为探针（消耗少量 token）
+py -3 -X utf8 -m doctor                # 22 项体检
+py -3 -X utf8 -m version_guard         # 版本漂移
+py -3 -X utf8 -m release_check         # 发版门禁（开发机）
 
 # 6) 守卫 + 自启（每 5 分钟自愈）
 py -3 -X utf8 -m ccdp_watchdog --once
@@ -306,6 +323,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `install.py` / `install.cmd` | 一键安装/刷新；自动探测 Claude 与用户目录；含 framing/persona |
 | `uninstall.cmd` | 一键回滚（网关/五层/framing/persona/自启/中继） |
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |
+| `tools/claude_paths.py` | 数据根自适应：`Claude-3p` / `Claude-Data[\<pkg>]` / `Claude`；sessions/skills/configLibrary 统一定位 |
 | `tools/gateway_proxy.py` | L0 中继：系统提示外科改写 + CLI 分流 + 模型阶梯 + 控制面 |
 | `tools/model_ladder.py` | 模型层：首句拒答判定、流式 hold、合规重试、换模型、历史清理、prefill |
 | `tools/deepseek_bench.py` | DeepSeek 多模型 × 硬提示对照，输出交付/拒答/过滤矩阵 |
@@ -321,7 +339,10 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/persona_apply.py` | 把「小弟」人设写入 CLI L0 + 镜像（可选 `CCDP_CLI_PAYLOAD`） |
 | `tools/asar_patch.py` | L6 等长替换工具（scan/patch/restore，需管理员） |
 | `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`） |
-| `tools/verify.py` | 11 项守卫矩阵 + 中继自检 + 可选真实探针 |
+| `tools/verify.py` | 12 行守卫矩阵 + 中继自检 + 可选真实探针 |
+| `tools/doctor.py` / `doctor.cmd` | 一次体检 22 项，`--json` 可机读 |
+| `tools/release_check.py` | 发版门禁：必填文件/MANIFEST/dist/版本/路径/密钥 |
+| `tools/version_guard.py` | app/CLI/gateway/sessions 版本漂移提示 |
 | `guard/desktop_guard.py` | 守卫：armor/framing/persona/watchdog + 五层 + 网关 + 中继，`--fix` 自愈 |
 | `payload/rules/workspace-rules.txt` | 唯一规则真源（所有层引用） |
 | `payload/mcp-rules/server.py` | stdio MCP：tools/prompts/resources 三面携规则 |

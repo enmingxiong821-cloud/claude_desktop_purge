@@ -66,12 +66,39 @@ def detect_claude():
 
 
 def detect_claude_data():
-    local = os.environ.get("LOCALAPPDATA") or ""
-    for name in ("Claude-3p", "Claude-Data", "Claude"):
-        p = os.path.join(local, name)
-        if os.path.isdir(p):
-            return p
-    return ""
+    try:
+        import claude_paths
+        root = claude_paths.pick_root()
+        return str(root) if root.is_dir() else ""
+    except Exception:
+        local = os.environ.get("LOCALAPPDATA") or ""
+        for name in ("Claude-3p", "Claude-Data", "Claude"):
+            p = os.path.join(local, name)
+            if os.path.isdir(p):
+                return p
+        return ""
+
+
+def run_guard_fix():
+    """Run guard/desktop_guard.py --fix in this process."""
+    old_argv = sys.argv[:]
+    old_cwd = os.getcwd()
+    path = ROOT / "guard" / "desktop_guard.py"
+    print("\n[>] desktop_guard --fix")
+    rc = 0
+    try:
+        os.chdir(str(ROOT / "guard"))
+        sys.argv = ["desktop_guard", "--fix"]
+        runpy.run_path(str(path), run_name="__main__")
+    except SystemExit as e:
+        rc = int(e.code) if isinstance(e.code, int) else 0
+    except Exception as e:
+        print("[X] desktop_guard: %s: %s" % (type(e).__name__, e))
+        rc = 1
+    finally:
+        os.chdir(old_cwd)
+        sys.argv = old_argv
+    return rc
 
 
 def env_report(loc, data):
@@ -90,6 +117,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--uninstall", action="store_true")
     ap.add_argument("--no-autostart", action="store_true")
+    ap.add_argument("--status", action="store_true")
+    ap.add_argument("--repair", action="store_true")
     a = ap.parse_args()
 
     print("=== Claude Desktop purge installer ===")
@@ -102,6 +131,17 @@ def main():
     if not (TOOLS / "gateway_proxy.py").is_file():
         print("[X] tools/gateway_proxy.py missing; wrong folder")
         return 2
+
+    if a.status:
+        run("doctor", critical=False)
+        run("version_guard", critical=False)
+        return 0
+
+    if a.repair:
+        run_guard_fix()
+        run("ccdp_watchdog", "--once", critical=False)
+        run("verify", critical=False)
+        return 0
 
     if a.dry_run:
         run("env_scan", critical=False)

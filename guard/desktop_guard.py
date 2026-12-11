@@ -75,6 +75,16 @@ def watchdog_state():
             "startup": bool(os.path.isfile(STARTUP))}
 
 
+def version_state():
+    try:
+        import version_guard as vg
+        rep = vg.check()
+        return {"state": "ok" if rep.get("ok") else "drift",
+                "warn": rep.get("warn") or [], "fail": rep.get("fail") or []}
+    except Exception as e:
+        return {"state": "warn", "error": type(e).__name__}
+
+
 def gateway_state():
     return {"state": "ok" if gs.relay_active() else "drift"}
 
@@ -99,6 +109,7 @@ def collect():
     out["framing"] = framing_state()
     out["persona"] = persona_state()
     out["watchdog"] = watchdog_state()
+    out["version"] = version_state()
     out["gateway"] = gateway_state()
     out["relay"] = relay_state()
     return out
@@ -168,7 +179,7 @@ def main():
     if a.json:
         print(json.dumps({"rows": rows, "bad": bad}, ensure_ascii=False, indent=1))
     else:
-        for k in ("armor", "framing", "persona", "watchdog",
+        for k in ("armor", "framing", "persona", "watchdog", "version",
                   "claude_md", "style", "mcp", "skill", "sessions", "gateway", "relay"):
             r = rows.get(k, {})
             print("  [%-7s] %-10s %s" % (r.get("state"), k,

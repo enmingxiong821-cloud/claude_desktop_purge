@@ -22,17 +22,18 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import asar_patch  # noqa: E402
+import claude_paths  # noqa: E402
 
 HOME = Path.home()
 LOCAL = Path(os.environ.get("LOCALAPPDATA") or (HOME / "AppData" / "Local"))
 CFG = Path(os.environ.get("CLAUDE_CONFIG_DIR") or (HOME / ".claude"))
-BASE = LOCAL / "Claude-3p"
+BASE = claude_paths.pick_root()
 SESS = BASE / "claude-code-sessions"
 LEGACY = BASE / "local-agent-mode-sessions"
 SKILLS = LEGACY / "skills-plugin"
 CLI_ROOT = BASE / "claude-code"
-MCP_CFG = BASE / "claude_desktop_config.json"
-LIB = BASE / "configLibrary"
+MCP_CFG = claude_paths.desktop_config(BASE)
+LIB = claude_paths.config_library(BASE)
 
 
 def _ps(cmd):
@@ -55,11 +56,16 @@ def desktop_procs():
 
 
 def app_version():
-    try:
-        c = json.loads((BASE / "config.json").read_text(encoding="utf-8"))
-        return str(c.get("updaterLastSeenVersion") or "")
-    except Exception:
-        return ""
+    cands = [BASE / "config.json"] + sorted(BASE.glob("*/config.json"))
+    for p in cands:
+        try:
+            c = json.loads(p.read_text(encoding="utf-8"))
+            v = str(c.get("updaterLastSeenVersion") or "")
+            if v:
+                return v
+        except Exception:
+            continue
+    return ""
 
 
 def cli_bundles():
@@ -92,7 +98,7 @@ def cli_bundles():
 
 
 def sessions():
-    files = sorted(glob.glob(str(SESS / "*" / "*" / "local_*.json")))
+    files = claude_paths.session_files(BASE)
     snap = rem = 0
     for f in files:
         try:
@@ -149,7 +155,7 @@ def mcp_servers():
 
 def skills():
     rows = []
-    for base in sorted(glob.glob(str(SKILLS / "*" / "*"))):
+    for base in claude_paths.skill_dirs(BASE):
         manp = os.path.join(base, "manifest.json")
         try:
             man = json.loads(Path(manp).read_text(encoding="utf-8"))

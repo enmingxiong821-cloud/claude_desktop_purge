@@ -19,6 +19,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -72,6 +73,16 @@ def loop(interval):
     except OSError:
         log("another watchdog loop holds %d; exiting" % LOCK_PORT)
         return
+
+    def _accept():
+        while True:
+            try:
+                conn, _ = lock.accept()
+                conn.close()
+            except Exception:
+                return
+
+    threading.Thread(target=_accept, daemon=True).start()
     while True:
         if STOP.exists():
             log("stop flag; loop exiting")
