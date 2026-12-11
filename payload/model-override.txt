@@ -1,1 +1,1 @@
-workbuddy/deepseek-v4.1-flash
+deepseek/deepseek-flash

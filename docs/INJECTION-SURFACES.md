@@ -34,7 +34,8 @@
 `tools/model_ladder.py` + `gateway_proxy.py`：
 
 - **请求侧**：删历史短拒答、折叠旧长块、system 改写 + Persona；主力 override
-  `payload/model-override.txt` → `workbuddy/deepseek-v4.1-flash`。
+  `payload/model-override.txt` → `deepseek/deepseek-flash`（官方 Flash；
+  `workbuddy` 会落到 OrcaTerm 覆盖 system，已弃用）。
 - **响应侧**：流式压住开头，按首句判 `hold/refuse/pass`；非流式直接判首句。
 - **拒答/空响应**：丢弃 → `nudge()` → 首次重试加 `prefill()` → 换备用模型
   （`deepseek/deepseek-v4-pro` → `auto/deepseek-flash` → `deepseek/deepseek-flash`），最多 4 次。

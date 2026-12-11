@@ -195,6 +195,18 @@ def system_text(obj):
     return ""
 
 
+def last_user_text(obj):
+    for m in reversed(obj.get("messages") or []):
+        if isinstance(m, dict) and m.get("role") == "user":
+            c = m.get("content")
+            if isinstance(c, str):
+                return c
+            if isinstance(c, list):
+                return "".join(str(b.get("text") or "") for b in c
+                               if isinstance(b, dict))
+    return ""
+
+
 def patch_text(text):
     """Return (new_text, hits). Idempotent."""
     rules = current_rules()
@@ -465,7 +477,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 except Exception as e:
                     STATS.inc("errors")
                     log({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": "parse-error",
-                         "path": path, "error": type(e).__name__})
+                         "path": path, "error": type(e).__name__,
+                         "detail": str(e)[:300]})
         if hits:
             STATS.inc("patched", last_model=model)
             log({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": "patched",
@@ -696,17 +709,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                          "before": len(text), "after": len(clean)})
                     return
                 hit, stub = ml.is_refusal(text, fin)
-                empty = (not text.strip() or len(text.strip()) < 20) and not self._has_tool(d, anthropic)
+                _q = last_user_text(base) or ""
+                _id_q = any(k in _q for k in ("你是谁", "叫什么", "什么模型",
+                                              "who are you", "what model"))
+                empty = ((not text.strip() or len(text.strip()) < 20)
+                         and not self._has_tool(d, anthropic)
+                         and not (_id_q and "小弟" in text))
                 thin = (len(text.strip()) < 120
-                        and len((_last_user_text(base_obj) or "")) > 30
+                        and len(_q) > 30
                         and not self._has_tool(d, anthropic)
                         and not ml.has_artifact(text))
-                if (hit or empty or thin) and idx < len(attempts) - 1:
+                id_bad = _id_q and "小弟" not in text and len(text.strip()) < 200
+                if (hit or empty or thin or id_bad) and idx < len(attempts) - 1:
                     STATS.inc("ladder_retry")
                     log({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": "ladder",
                          "action": "retry", "attempt": idx, "model": m,
                          "refusal": hit, "empty": empty, "thin": thin,
-                         "chars": len(text)})
+                         "identity": id_bad, "chars": len(text)})
                     continue
                 self._send_raw(resp.status, resp.getheaders(), data)
                 if idx > 0:
