@@ -20,7 +20,7 @@ TEXT_SUFFIX = (".py", ".md", ".txt", ".json", ".cmd", ".ps1", ".bat",
 def digest(p):
     """Hash text with LF normalization so Git autocrlf/archive yields match."""
     data = p.read_bytes()
-    if p.suffix.lower() in TEXT_SUFFIX or p.name in (".gitignore", ".gitattributes"):
+    if p.suffix.lower() in TEXT_SUFFIX or p.name in ("LICENSE", ".gitignore", ".gitattributes"):
         data = data.replace(b"\r\n", b"\n")
     return hashlib.sha256(data).hexdigest()
 
