@@ -111,7 +111,8 @@ def main():
     print("  layers     :", env.get("layers"))
 
     print("== guard ==")
-    for k in ("claude_md", "style", "mcp", "skill", "sessions", "gateway", "relay"):
+    for k in ("armor", "framing", "persona", "watchdog",
+              "claude_md", "style", "mcp", "skill", "sessions", "gateway", "relay"):
         r = rows.get(k, {})
         print("  [%-7s] %s" % (r.get("state"), k))
     print("  overall    :", "OK" if not bad else "DRIFT " + ",".join(bad))

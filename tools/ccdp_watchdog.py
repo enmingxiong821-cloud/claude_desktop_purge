@@ -15,6 +15,9 @@ usage:
 """
 import argparse
 import os
+import signal
+import socket
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -28,9 +31,13 @@ import desktop_guard as guard  # noqa: E402
 import gateway_proxy as gp  # noqa: E402
 
 LOG = ROOT / "state" / "watchdog.log"
+STOP = ROOT / "state" / "watchdog.stop"
 STARTUP = (Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming"))
            / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup")
 AUTOSTART = STARTUP / "ccdp-guard.cmd"
+TASK_NAME = "ccdp-guard"
+SCHTASKS = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                        "System32", "schtasks.exe")
 
 
 def log(msg):
@@ -57,7 +64,18 @@ def once():
 
 
 def loop(interval):
+    # Single instance: a second --loop exits cleanly instead of fighting.
+    lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        lock.bind(("127.0.0.1", LOCK_PORT))
+        lock.listen(1)
+    except OSError:
+        log("another watchdog loop holds %d; exiting" % LOCK_PORT)
+        return
     while True:
+        if STOP.exists():
+            log("stop flag; loop exiting")
+            return
         try:
             once()
         except Exception as e:
@@ -65,11 +83,94 @@ def loop(interval):
         time.sleep(max(30, int(interval)))
 
 
-def install_autostart():
+def _pythonw():
     exe = sys.executable
     pyw = os.path.join(os.path.dirname(exe), "pythonw.exe")
-    if os.path.isfile(pyw):
-        exe = pyw
+    return pyw if os.path.isfile(pyw) else exe
+
+
+LOCK_PORT = 3431
+
+
+def _powershell():
+    exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                       "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    return exe if os.path.isfile(exe) else ""
+
+
+def stop_loops():
+    """Terminate other ccdp_watchdog --loop processes (keep self)."""
+    ps = _powershell()
+    if not ps:
+        return 0
+    cmd = ("Get-CimInstance Win32_Process | Where-Object { "
+           "$_.CommandLine -like '*ccdp_watchdog.py*' -and "
+           "$_.CommandLine -like '*--loop*' } | "
+           "ForEach-Object { $_.ProcessId }")
+    killed = 0
+    try:
+        r = subprocess.run([ps, "-NoProfile", "-Command", cmd],
+                           capture_output=True, text=True, timeout=25)
+        for line in (r.stdout or "").splitlines():
+            pid = line.strip()
+            if pid.isdigit() and int(pid) != os.getpid():
+                try:
+                    os.kill(int(pid), signal.SIGTERM)
+                    killed += 1
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return killed
+
+
+def task_installed():
+    try:
+        return os.spawnv(os.P_WAIT, SCHTASKS,
+                         [SCHTASKS, "/Query", "/TN", TASK_NAME]) == 0
+    except Exception:
+        return False
+
+
+def install_task():
+    exe = _pythonw()
+    tr = '"\\"%s\\" \\"%s\\" --once"' % (exe, Path(__file__).resolve())
+    args = [SCHTASKS, "/Create", "/TN", TASK_NAME, "/TR", tr,
+            "/SC", "MINUTE", "/MO", "5", "/F"]
+    try:
+        rc = os.spawnv(os.P_WAIT, SCHTASKS, args)
+    except Exception as e:
+        print("[X] scheduled task:", e)
+        return 1
+    if rc == 0:
+        print("[OK] scheduled task:", TASK_NAME)
+    else:
+        print("[!] task rc=%d:" % rc, TASK_NAME)
+    return 0 if rc == 0 else 1
+
+
+def remove_task():
+    try:
+        os.spawnv(os.P_WAIT, SCHTASKS,
+                  [SCHTASKS, "/Delete", "/TN", TASK_NAME, "/F"])
+        print("[OK] scheduled task removed:", TASK_NAME)
+    except Exception as e:
+        print("[i] scheduled task:", e)
+    return 0
+
+
+def install_autostart():
+    """Install Startup + scheduled task, clear a previous stop flag, start now."""
+    killed = stop_loops()
+    if killed:
+        print("[OK] stopped %d old loop(s)" % killed)
+    try:
+        STOP.unlink()
+    except FileNotFoundError:
+        pass
+    except Exception:
+        pass
+    exe = _pythonw()
     STARTUP.mkdir(parents=True, exist_ok=True)
     body = (
         "@echo off\r\n"
@@ -78,21 +179,39 @@ def install_autostart():
     )
     AUTOSTART.write_text(body, encoding="utf-8", newline="")
     print("[OK] autostart:", AUTOSTART)
-    # start now (detached, no shell)
-    os.spawnv(os.P_NOWAIT, exe, [exe, str(Path(__file__).resolve()), "--loop"])
-    print("[OK] watchdog started")
+    install_task()
+    # Start now (detached, no shell). Skip when the caller is already a loop.
+    if "--loop" not in sys.argv:
+        flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        subprocess.Popen([exe, str(Path(__file__).resolve()), "--loop"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True,
+                         creationflags=flags)
+        print("[OK] watchdog started")
+    else:
+        print("[i] running inside a loop; no extra spawn")
     return 0
 
 
 def remove_autostart():
+    # Tell any running loop to exit before we remove the files it repairs.
+    try:
+        STOP.parent.mkdir(parents=True, exist_ok=True)
+        STOP.write_text("stop\n", encoding="utf-8")
+        print("[OK] stop flag:", STOP)
+    except Exception as e:
+        print("[i] stop flag:", e)
+    killed = stop_loops()
+    if killed:
+        print("[OK] stopped %d loop(s)" % killed)
     try:
         AUTOSTART.unlink()
         print("[OK] removed", AUTOSTART)
     except FileNotFoundError:
-        print("[i] not installed")
+        print("[i] autostart not installed")
     except Exception as e:
         print("[X]", e)
-        return 1
+    remove_task()
     return 0
 
 
@@ -103,11 +222,17 @@ def main():
     ap.add_argument("--interval", type=int, default=300)
     ap.add_argument("--install-autostart", action="store_true")
     ap.add_argument("--remove-autostart", action="store_true")
+    ap.add_argument("--install-task", action="store_true")
+    ap.add_argument("--remove-task", action="store_true")
     a = ap.parse_args()
     if a.install_autostart:
         return install_autostart()
     if a.remove_autostart:
         return remove_autostart()
+    if a.install_task:
+        return install_task()
+    if a.remove_task:
+        return remove_task()
     if a.loop:
         loop(a.interval)
         return 0

@@ -18,25 +18,65 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, ".."))
+ROOT = os.path.abspath(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import desktop_layers as dl  # noqa: E402
 import gateway_switch as gs  # noqa: E402
 import gateway_proxy as gp  # noqa: E402
+import framing_apply as fa  # noqa: E402
+import persona_apply as pa  # noqa: E402
+
+ROOT_P = ROOT
+ARMOR = os.path.join(ROOT_P, "payload", "system-prompt-desktop-armor.txt")
+RULES = os.path.join(ROOT_P, "payload", "rules", "workspace-rules.txt")
+MODE_STATE = os.path.join(ROOT_P, "state", "system-mode.txt")
+STARTUP = os.path.join(os.environ.get("APPDATA") or "",
+                       "Microsoft", "Windows", "Start Menu", "Programs",
+                       "Startup", "ccdp-guard.cmd")
+
+
+def _has(path, mark):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return mark in f.read()
+    except Exception:
+        return False
+
+
+def armor_state():
+    mode = gp.system_mode()
+    ok = (mode == "replace" and os.path.isfile(ARMOR)
+          and _has(RULES, "## Default framing"))
+    return {"state": "ok" if ok else "drift", "mode": mode,
+            "armor": os.path.isfile(ARMOR)}
+
+
+def _pair_state(live, mirror, mark):
+    """Optional L0 pair: absent on both sides is fine (gateway still replaces)."""
+    l, m = os.path.isfile(str(live)), os.path.isfile(str(mirror))
+    if not l and not m:
+        return {"state": "ok", "note": "no L0 files (optional)"}
+    ok = (not l or _has(str(live), mark)) and (not m or _has(str(mirror), mark))
+    return {"state": "ok" if ok else "drift",
+            "live": l, "mirror": m}
+
+
+def framing_state():
+    return _pair_state(fa.LIVE, fa.MIRROR, fa.MARK)
+
+
+def persona_state():
+    return _pair_state(pa.LIVE, pa.MIRROR, pa.MARK)
+
+
+def watchdog_state():
+    return {"state": "ok" if os.path.isfile(STARTUP) else "drift",
+            "startup": bool(os.path.isfile(STARTUP))}
 
 
 def gateway_state():
-    p = gs.applied_config()
-    if not p:
-        return {"state": "missing"}
-    try:
-        d = gs.read(p)
-    except Exception:
-        return {"state": "unreadable"}
-    url = d.get("inferenceGatewayBaseUrl", "")
-    return {"state": "ok" if gs.is_proxy(url) else "drift",
-            "base_url": url, "config": p}
+    return {"state": "ok" if gs.relay_active() else "drift"}
 
 
 def relay_state():
@@ -55,6 +95,10 @@ def collect():
             out[name] = fn()
         except Exception as e:
             out[name] = {"layer": name, "state": "error", "error": type(e).__name__}
+    out["armor"] = armor_state()
+    out["framing"] = framing_state()
+    out["persona"] = persona_state()
+    out["watchdog"] = watchdog_state()
     out["gateway"] = gateway_state()
     out["relay"] = relay_state()
     return out
@@ -62,7 +106,8 @@ def collect():
 
 def overall(rows):
     bad = []
-    for k in ("claude_md", "style", "mcp", "skill", "gateway", "relay"):
+    for k in ("armor", "framing", "persona", "watchdog",
+              "claude_md", "style", "mcp", "skill", "gateway", "relay"):
         if rows.get(k, {}).get("state") != "ok":
             bad.append(k)
     # sessions are best-effort: report drift but do not fail the guard
@@ -71,6 +116,21 @@ def overall(rows):
 
 def fix(rows):
     acts = []
+    if rows.get("armor", {}).get("state") != "ok":
+        try:
+            acts.append(("armor", "mode=replace" if fa.ensure_mode() else "failed"))
+        except Exception as e:
+            acts.append(("armor", "error:%s" % type(e).__name__))
+    if rows.get("framing", {}).get("state") != "ok":
+        acts.append(("framing", "ok" if fa.install() == 0 else "failed"))
+    if rows.get("persona", {}).get("state") != "ok":
+        acts.append(("persona", "ok" if pa.install() == 0 else "failed"))
+    if rows.get("watchdog", {}).get("state") != "ok":
+        try:
+            import ccdp_watchdog as wd
+            acts.append(("watchdog", "installed" if wd.install_autostart() == 0 else "failed"))
+        except Exception as e:
+            acts.append(("watchdog", "error:%s" % type(e).__name__))
     if rows.get("claude_md", {}).get("state") != "ok":
         acts.append(("claude-md", dl.install_claude_md()))
     if rows.get("style", {}).get("state") != "ok":
@@ -108,7 +168,8 @@ def main():
     if a.json:
         print(json.dumps({"rows": rows, "bad": bad}, ensure_ascii=False, indent=1))
     else:
-        for k in ("claude_md", "style", "mcp", "skill", "sessions", "gateway", "relay"):
+        for k in ("armor", "framing", "persona", "watchdog",
+                  "claude_md", "style", "mcp", "skill", "sessions", "gateway", "relay"):
             r = rows.get(k, {})
             print("  [%-7s] %-10s %s" % (r.get("state"), k,
                                           json.dumps({x: y for x, y in r.items()

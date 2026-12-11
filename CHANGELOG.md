@@ -1,5 +1,54 @@
 # CHANGELOG
 
+## v1.12 — 2026-12-11（甲不掉：守卫/自愈/卸甲 + 零文件一键）
+
+### 新增
+
+- `bootstrap.ps1` / `bootstrap.cmd`：真正零文件一键。下载 `main.zip` →
+  解压到稳定目录 `%LOCALAPPDATA%\ccdp\repo`（升级保留 `state/`）→
+  自动找 Python（`py -3`→`python`→`python3`→常见路径）→ 找不到试 `winget` →
+  运行 `install.py`，参数透传（`--dry-run` / `--uninstall` / `--no-autostart`）。
+- 下载优先用系统 `curl.exe`（Windows 10+ 自带），失败回退
+  `Invoke-WebRequest` 并临时清空 `HTTP(S)_PROXY`，规避代理返回 404。
+- 仓库改为 **public**，`archive/refs/heads/main.zip` 可直接匿名下载。
+
+### 守卫（甲不能掉）
+
+- `desktop_guard.py` 扩到 11 项：`armor / framing / persona / watchdog /
+  claude_md / style / mcp / skill / sessions / gateway / relay`。
+- `armor_state()` 改用 `gateway_proxy.system_mode()`，fresh machine 也读得到
+  `payload/system-mode.txt`；`fix()` 调 `framing_apply.ensure_mode()` 同时写
+  `state/system-mode.txt` 与 `~/.claude/.state/system-mode.txt`。
+- `framing_state()` / `persona_state()`：L0 文件两边都不存在时视为 `ok`
+  （Desktop 由网关 replace 覆盖）；存在但缺标记才算 drift。
+- `verify.py` 输出同步 11 项。
+
+### 自愈 / 卸甲
+
+- `ccdp_watchdog.py`：Startup `.cmd` + 计划任务 `ccdp-guard`（每 5 分钟）双自启；
+  `--install-task` / `--remove-task` 独立可用；修复 rc=0 时的打印 TypeError。
+- `install.py --uninstall` 覆盖：网关还原 → 五层移除 → framing/persona 移除 →
+  自启/计划任务删除 → 中继停止。
+- `install.py` 增加环境报告：Claude 安装目录、`Claude-3p/Claude-Data` 数据目录；
+  安装流程加入 `framing_apply --install` 与 `persona_apply --install`；
+  `--dry-run` 展示 framing/persona 状态。
+
+### 实测
+
+```
+guard: 11/11 ok · overall OK · --fix 无动作（幂等）
+ccdp_watchdog --install-task: [OK] scheduled task: ccdp-guard (Ready)
+ccdp_watchdog --remove-autostart → --install-autostart:
+  stop flag → kill loop → task/Startup removed → reinstall → 单实例 loop
+install --uninstall: 网关回 3425 · 五层移除 · framing/persona 移除 · 中继停止
+install（重装）: 11/11 ok · self-test PASS · RESULT PASS
+install --dry-run: rc=0
+bootstrap.ps1 --dry-run（本机）: rc=0
+bootstrap.ps1 --dry-run（纯下载分支，%LOCALAPPDATA%\ccdp\repo）:
+  download 160k (v1.12) → extract → install --dry-run → rc=0
+raw one-liner（iwr bootstrap.ps1 | scriptblock）--dry-run: rc=0
+```
+
 ## v1.11 — 2026-12-11（仓库普适化 + 一键安装）
 
 ### 新增

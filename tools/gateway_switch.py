@@ -120,6 +120,18 @@ def is_proxy(url):
         return False
 
 
+def relay_active():
+    """True when the applied config points at the local relay."""
+    p = applied_config()
+    if not p:
+        return False
+    try:
+        d = read(p)
+    except Exception:
+        return False
+    return is_proxy(d.get("inferenceGatewayBaseUrl", ""))
+
+
 def read_state():
     try:
         return json.load(io.open(STATE_FILE, encoding="utf-8"))
@@ -152,7 +164,11 @@ def start_proxy():
     if os.path.isfile(pyw):
         exe = pyw
     script = str(ROOT / "tools" / "gateway_proxy.py")
-    os.spawnv(os.P_NOWAIT, exe, [exe, script, "--serve", "--port", str(PROXY_PORT)])
+    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen([exe, script, "--serve", "--port", str(PROXY_PORT)],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, close_fds=True,
+                     creationflags=flags)
     for _ in range(60):
         if proxy_up():
             return 0
@@ -202,8 +218,11 @@ def cmd_install(force, do_start):
     if not os.path.exists(bak):
         shutil.copyfile(p, bak)
     st = read_state()
-    if not st.get("original"):
-        st["original"] = url
+    # Record the true upstream. If we are already pointed at the relay and have
+    # no usable state (fresh clone / new bootstrap path), fall back to the known
+    # default instead of recording the relay as its own upstream.
+    if not st.get("original") or is_proxy(st.get("original", "")):
+        st["original"] = url if not is_proxy(url) else "http://127.0.0.1:3425"
         st["config"] = p
         st["at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         write_state(st)

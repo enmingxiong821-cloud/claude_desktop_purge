@@ -34,6 +34,7 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -981,14 +982,18 @@ def serve():
 
 
 def start_detached(port):
-    """Detach with os.spawnv (no shell, no argv interpolation)."""
+    """Detach with no inherited stdio (otherwise pipes/tail never see EOF)."""
     STATE.mkdir(parents=True, exist_ok=True)
     exe = sys.executable
     pyw = os.path.join(os.path.dirname(exe), "pythonw.exe")
     if os.path.isfile(pyw):
         exe = pyw
     script = str(Path(__file__).resolve())
-    os.spawnv(os.P_NOWAIT, exe, [exe, script, "--serve", "--port", str(int(port))])
+    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen([exe, script, "--serve", "--port", str(int(port))],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, close_fds=True,
+                     creationflags=flags)
     for _ in range(60):
         if port_open("127.0.0.1", port):
             try:

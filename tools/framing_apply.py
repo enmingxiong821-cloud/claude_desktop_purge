@@ -80,6 +80,24 @@ def strip(text):
     return text[:i] + text[j:]
 
 
+def ensure_mode():
+    """Write system-mode=replace to every location the relay reads.
+
+    * <repo>/state/system-mode.txt   (runtime override; wins over payload)
+    * ~/.claude/.state/system-mode.txt (CLI lane, when present)
+    """
+    ok = False
+    repo_state = Path(__file__).resolve().parent.parent / "state"
+    for folder in (repo_state, STATE):
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "system-mode.txt").write_text("replace\n", encoding="utf-8")
+            ok = True
+        except Exception:
+            pass
+    return ok
+
+
 def targets():
     items = [LIVE, MIRROR]
     if PAYLOAD and PAYLOAD.is_file():
@@ -101,6 +119,7 @@ def status():
 
 
 def install():
+    ensure_mode()
     for p in targets():
         if not p.is_file():
             print("[!] missing:", p)

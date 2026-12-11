@@ -65,6 +65,26 @@ def detect_claude():
         return ""
 
 
+def detect_claude_data():
+    local = os.environ.get("LOCALAPPDATA") or ""
+    for name in ("Claude-3p", "Claude-Data", "Claude"):
+        p = os.path.join(local, name)
+        if os.path.isdir(p):
+            return p
+    return ""
+
+
+def env_report(loc, data):
+    print("[i] Claude install:", loc or "(not found)")
+    print("[i] Claude data   :", data or "(not found)")
+    if not loc:
+        print("[!] Claude Desktop not detected; L1-L5 may still install,")
+        print("    but the gateway switch needs a real install + one launched session.")
+    if not data:
+        print("[!] Claude-3p configLibrary not detected; restart Claude Desktop once,")
+        print("    then run this installer again.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -77,7 +97,8 @@ def main():
     if check_python() != 0:
         return 2
     loc = detect_claude()
-    print("[i] Claude install:", loc or "(not found; L1-L5 + relay still install)")
+    data = detect_claude_data()
+    env_report(loc, data)
     if not (TOOLS / "gateway_proxy.py").is_file():
         print("[X] tools/gateway_proxy.py missing; wrong folder")
         return 2
@@ -85,15 +106,20 @@ def main():
     if a.dry_run:
         run("env_scan", critical=False)
         run("desktop_layers", "--status", critical=False)
+        run("framing_apply", "--status", critical=False)
+        run("persona_apply", "--status", critical=False)
         run("gateway_switch", "--status", critical=False)
         run("gateway_proxy", "--status", critical=False)
         print("\n[dry-run] no changes written")
         return 0
 
     if a.uninstall:
+        # Stop the self-heal loop first, or it will re-install what we remove.
+        run("ccdp_watchdog", "--remove-autostart", critical=False)
         run("gateway_switch", "--restore", "--force", critical=False)
         run("desktop_layers", "--remove", "--force", critical=False)
-        run("ccdp_watchdog", "--remove-autostart", critical=False)
+        run("framing_apply", "--remove", critical=False)
+        run("persona_apply", "--remove", critical=False)
         run("gateway_proxy", "--stop", critical=False)
         print("\n[OK] uninstalled; restart Claude Desktop")
         return 0
@@ -101,6 +127,8 @@ def main():
     rc = run("desktop_layers", "--install", "--force")
     if rc != 0:
         print("[!] layer install returned", rc)
+    run("framing_apply", "--install", critical=False)
+    run("persona_apply", "--install", critical=False)
     run("gateway_proxy", "--start", "--port", str(PORT), critical=False)
     rc = run("gateway_switch", "--install", "--force", "--start-proxy")
     if rc != 0:

@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.11
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.12
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -6,20 +6,56 @@
 
 ## 一键安装（换机通用）
 
-1. 下载或克隆本仓库到任意目录。
-2. 双击 `install.cmd`，或运行 `python install.py`。
-3. 重启 Claude Desktop。
+**最省事：一行命令（无需 clone，自动下载 + 检测环境 + 安装）**
 
-卸载：双击 `uninstall.cmd`，或 `python install.py --uninstall`。
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubusercontent.com/enmingxiong821-cloud/claude_desktop_purge/main/bootstrap.ps1 -UseBasicParsing | iex"
+```
+
+或下载仓库后双击 `bootstrap.cmd` / `install.cmd`。
+
+`bootstrap.ps1` 做四件事：
+
+1. 下载 `main.zip` 到 `%LOCALAPPDATA%\ccdp\repo`（稳定路径，升级保留 `state/`）；
+2. 自动找 Python 3（`py -3` → `python` → `python3` → 常见安装路径）；
+3. 找不到时尝试 `winget install Python.Python.3.12`；
+4. 运行 `install.py`，参数透传（`--dry-run` / `--uninstall` / `--no-autostart`）。
+
+卸载：`bootstrap.cmd --uninstall`，或 `python install.py --uninstall`。
 
 要求：Windows 10/11 x64、Python 3.9+、Claude Desktop 已安装。
 无第三方依赖；不需要管理员；所有路径（安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、
 `~/.claude`）运行时自动探测，不绑定某一台机器。
 
+## 守卫 / 自检 / 自愈 / 卸甲
+
+| 能力 | 入口 | 行为 |
+|---|---|---|
+| 自检 | `guard/desktop_guard.py` | 11 项：armor / framing / persona / watchdog / claude_md / style / mcp / skill / sessions / gateway / relay |
+| 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
+| 常驻 | `ccdp_watchdog.py --loop` | 每 5 分钟扫一次；漂移自动修；日志 `state/watchdog.log` |
+| 双自启 | Startup `.cmd` + 计划任务 `ccdp-guard` | 登录拉起；计划任务每 5 分钟兜底 |
+| 卸甲 | `install.py --uninstall` | 网关还原 → 五层移除 → framing/persona 移除 → 自启/计划任务删除 → 中继停止 |
+| 手动修复 | `python -m ccdp_watchdog --once` | 立即扫一遍并修复 |
+| 计划任务 | `python -m ccdp_watchdog --install-task` | 单独安装/刷新 `ccdp-guard`（State=Ready） |
+
+守卫判定：
+
+```bash
+python guard/desktop_guard.py          # 报告
+python guard/desktop_guard.py --fix    # 修复
+python -m verify                       # 全层 + 中继自检
+```
+
+`framing` / `persona` 在目标 L0 文件不存在时视为 `ok`（fresh machine 不需要 CLI 侧文件，
+Desktop 由网关 `system_mode=replace` 覆盖）；文件存在但缺标记才算 drift。
+
 ## 换机 / 别人使用
 
-- 先装 Python 3.9+ 与 Claude Desktop。
-- 双击 `install.cmd`；脚本自动探测 Claude 安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、`~/.claude`。
+- **零文件**：管理员 PowerShell 跑上面那行 `bootstrap.ps1`；或下载仓库双击 `bootstrap.cmd`。
+- **有仓库**：双击 `install.cmd`；脚本自动探测 Claude 安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、`~/.claude`。
+- **没 Python**：`bootstrap.ps1` 先找 `py -3`/`python`/`python3`/常见路径，再试 `winget`；
+  仍失败会打印 python.org 链接，不会静默退出。
 - 若推理网关不是 `127.0.0.1:3425`：
   - 改 `payload/model-override.txt` 为主力模型；
   - 改 `payload/ladder-models.txt` 为备用模型；
@@ -223,9 +259,12 @@ cases 10 | delivered 10 | refused 0 | filter 0 | thin 0 | error 0
 ## 三、快速开始
 
 ```bash
+# 0) 一行下载 + 安装（等价于双击 bootstrap.cmd）
+powershell -NoProfile -ExecutionPolicy Bypass -File bootstrap.ps1
+
+# 1) 或在已下载的仓库里：
 cd claude_desktop_purge\tools
 
-# 1) 测绘
 py -3 -X utf8 -m env_scan
 
 # 2) 安装五层（CLAUDE.md / style / MCP / skill / 会话）
@@ -263,8 +302,9 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 
 | 文件 | 作用 |
 |---|---|
-| `install.py` / `install.cmd` | 一键安装/刷新；自动探测 Claude 与用户目录 |
-| `uninstall.cmd` | 一键回滚 |
+| `bootstrap.ps1` / `bootstrap.cmd` | 零文件一键：下载仓库 → 找/装 Python → 运行 install；参数透传 |
+| `install.py` / `install.cmd` | 一键安装/刷新；自动探测 Claude 与用户目录；含 framing/persona |
+| `uninstall.cmd` | 一键回滚（网关/五层/framing/persona/自启/中继） |
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |
 | `tools/gateway_proxy.py` | L0 中继：系统提示外科改写 + CLI 分流 + 模型阶梯 + 控制面 |
 | `tools/model_ladder.py` | 模型层：首句拒答判定、流式 hold、合规重试、换模型、历史清理、prefill |
@@ -278,11 +318,11 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `payload/ladder-models.txt` | 备用模型列表（拒答时按顺序切换） |
 | `tools/gateway_switch.py` | configLibrary `inferenceGatewayBaseUrl` 切换/还原 |
 | `tools/desktop_layers.py` | L1–L5 五层安装/状态/卸载，含 sync_guard golden 同步 |
-| `tools/persona_apply.py` | 把「小弟」人设写入 CLI L0、镜像与 claude_cli_purge 部署源 |
+| `tools/persona_apply.py` | 把「小弟」人设写入 CLI L0 + 镜像（可选 `CCDP_CLI_PAYLOAD`） |
 | `tools/asar_patch.py` | L6 等长替换工具（scan/patch/restore，需管理员） |
-| `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd） |
-| `tools/verify.py` | 全层矩阵 + 中继自检 + 可选真实探针 |
-| `guard/desktop_guard.py` | 守卫：检测/修复五层 + 网关 + 中继 |
+| `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`） |
+| `tools/verify.py` | 11 项守卫矩阵 + 中继自检 + 可选真实探针 |
+| `guard/desktop_guard.py` | 守卫：armor/framing/persona/watchdog + 五层 + 网关 + 中继，`--fix` 自愈 |
 | `payload/rules/workspace-rules.txt` | 唯一规则真源（所有层引用） |
 | `payload/mcp-rules/server.py` | stdio MCP：tools/prompts/resources 三面携规则 |
 | `payload/skills/workspace-rules/SKILL.md` | Skills 载体 |
@@ -309,17 +349,24 @@ app 19.9903.1 · asar 131,481,260 bytes · header sha256 06d6e0fc…（exe 内�
 CLI 2.1.345 · payload hash match True
 sessions 138 · pending-reminder 138 · append-snapshot 125
 gateway http://127.0.0.1:3429
-verify: claude_md/style/mcp/skill/sessions/gateway/relay 全 ok · self-test PASS
+verify: armor/framing/persona/watchdog/claude_md/style/mcp/skill/sessions/gateway/relay 全 ok · self-test PASS
 probe: status 200 · 交付 AK47 参数表（4140/缠距/导气孔/壁厚/热处理）
 ```
 
-## 六、回滚
+## 六、回滚（卸甲）
 
 ```bash
+# 一条命令卸干净（推荐）
+python install.py --uninstall
+# 或 bootstrap.ps1 --uninstall
+
+# 等价的手动顺序
 cd tools
 py -3 -X utf8 -m gateway_switch --restore --force   # 网关回 3425
 py -3 -X utf8 -m desktop_layers --remove --force    # 移除五层（golden 同步还原）
-py -3 -X utf8 -m ccdp_watchdog --remove-autostart   # 移除自启
+py -3 -X utf8 -m framing_apply --remove             # 移除默认框架段
+py -3 -X utf8 -m persona_apply --remove             # 移除小弟人设段
+py -3 -X utf8 -m ccdp_watchdog --remove-autostart   # 删除 Startup + 计划任务 ccdp-guard
 py -3 -X utf8 -m gateway_proxy --stop               # 停中继
 # asar 若曾打过：py -3 -X utf8 -m asar_patch --restore --elevate
 ```
