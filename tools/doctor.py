@@ -35,6 +35,16 @@ BOOT_REPO = Path(os.environ.get("LOCALAPPDATA") or "") / "ccdp" / "repo"
 BOOT_PY = Path(os.environ.get("LOCALAPPDATA") or "") / "ccdp" / "runtime" / "python" / "python.exe"
 SCHTASKS = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
                         "System32", "schtasks.exe")
+TEXT_SUFFIX = (".py", ".md", ".txt", ".json", ".cmd", ".ps1", ".bat",
+               ".vbs", ".toml", ".sh", ".html", ".css", ".js", ".yml",
+               ".yaml", ".xml", ".svg")
+
+
+def _digest(p):
+    data = p.read_bytes()
+    if p.suffix.lower() in TEXT_SUFFIX or p.name in (".gitignore", ".gitattributes"):
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def _port(port):
@@ -84,7 +94,7 @@ def manifest_state(full=False):
         if not p.is_file():
             bad.append(rel + " (missing)")
             continue
-        h = hashlib.sha256(p.read_bytes()).hexdigest()
+        h = _digest(p)
         total += 1
         if h != want:
             bad.append(rel)

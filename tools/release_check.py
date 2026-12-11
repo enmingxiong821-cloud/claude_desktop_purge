@@ -28,6 +28,13 @@ MANIFEST = ROOT / "MANIFEST.sha256"
 TEXT = (".py", ".md", ".txt", ".json", ".cmd", ".ps1", ".bat", ".vbs", ".toml")
 SKIP_DIRS = {"dist", "state", "__pycache__", ".git", ".mimosa"}
 
+
+def digest(p):
+    data = p.read_bytes()
+    if p.suffix.lower() in TEXT or p.name in (".gitignore", ".gitattributes"):
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
 REQUIRED = [
     "README.md", "CHANGELOG.md", "LICENSE",
     "bootstrap.ps1", "bootstrap.cmd", "install.py", "install.cmd",
@@ -74,7 +81,7 @@ def check_manifest():
             bad.append(rel + " missing")
             continue
         total += 1
-        if hashlib.sha256(p.read_bytes()).hexdigest() != want:
+        if digest(p) != want:
             bad.append(rel)
     if bad:
         return False, "changed=%d/%d %s" % (len(bad), total, ", ".join(bad[:4]))

@@ -28,6 +28,8 @@
 - `install.py` 增加 `--status`（doctor + version_guard）与
   `--repair`（guard --fix → watchdog once → verify）。
 - 文档路径脱敏：`<WORKSPACE>` / `<USERPROFILE>`，release_check 不再把本机路径带进公开仓库。
+- MANIFEST 改为文本 **LF 归一化哈希**（`build_dist` / `doctor` / `release_check` 一致），
+  GitHub zip 下载后不会再因 autocrlf 出现“5/54 changed”的假告警。
 
 ### 全网对照
 

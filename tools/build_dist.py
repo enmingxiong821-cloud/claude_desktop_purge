@@ -12,6 +12,17 @@ ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE_DIRS = {"dist", "__pycache__", ".git", ".mimosa", "state"}
 EXCLUDE_NAMES = {"MANIFEST.sha256"}
 EXCLUDE_SUFFIX = (".pyc", ".bak", ".log", ".tmp")
+TEXT_SUFFIX = (".py", ".md", ".txt", ".json", ".cmd", ".ps1", ".bat",
+               ".vbs", ".toml", ".sh", ".html", ".css", ".js", ".yml",
+               ".yaml", ".xml", ".svg", ".gitignore", ".gitattributes")
+
+
+def digest(p):
+    """Hash text with LF normalization so Git autocrlf/archive yields match."""
+    data = p.read_bytes()
+    if p.suffix.lower() in TEXT_SUFFIX or p.name in (".gitignore", ".gitattributes"):
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def iter_files():
@@ -31,7 +42,7 @@ def main():
     files = list(iter_files())
     lines = []
     for p, rel in files:
-        lines.append("%s  %s" % (hashlib.sha256(p.read_bytes()).hexdigest(), rel.as_posix()))
+        lines.append("%s  %s" % (digest(p), rel.as_posix()))
     (ROOT / "MANIFEST.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
     zpath = ROOT / "dist" / ("claude_desktop_purge-v%s.zip" % ver)
     zpath.parent.mkdir(parents=True, exist_ok=True)
