@@ -16,7 +16,8 @@
   `model_ladder.resolve_model()` 在 override/fallback 两处生效。
 - `doctor` 新增 `managed-policy`：探测 `HKCU\SOFTWARE\Policies\Claude`；
   有托管策略时 warn（托管源优先于 configLibrary）。
-- `release_check` 必填文件加入 refusal_score / quality_gate / model-aliases。
+- `release_check` 必填文件加入 refusal_score / quality_gate / model-aliases / mcp_audit。
+- `tools/mcp_audit.py`：MCP 配置解析、command/args 路径存在性、workspace-rules 在场、SKILL.md 注入/pipe-to-shell 扫描；doctor 增加 `mcp-audit` 行。
 
 ### 背景
 

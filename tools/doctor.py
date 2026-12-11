@@ -28,6 +28,7 @@ import env_scan  # noqa: E402
 import gateway_switch as gs  # noqa: E402
 import desktop_guard  # noqa: E402
 import version_guard  # noqa: E402
+import mcp_audit  # noqa: E402
 
 STATE = ROOT / "state"
 MANIFEST = ROOT / "MANIFEST.sha256"
@@ -173,6 +174,13 @@ def check():
             "warn=%s" % (",".join(vg["warn"]) or "none"))
     except Exception as e:
         add("versions", "warn", "%s: %s" % (type(e).__name__, e))
+
+    try:
+        ma = mcp_audit.audit()
+        add("mcp-audit", "ok" if ma["ok"] else "fail",
+            "warn=%s" % (",".join(ma["warn"]) or "none"))
+    except Exception as e:
+        add("mcp-audit", "warn", "%s: %s" % (type(e).__name__, e))
 
     try:
         guard = desktop_guard.collect()
