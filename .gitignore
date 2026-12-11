@@ -13,3 +13,7 @@ dist/*.zip
 # Temp
 *.tmp
 .ccdp-*
+
+# Mimosa runtime state
+.mimosa/
+**/.mimosa/
