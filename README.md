@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.19
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.20
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -115,7 +115,7 @@ CVE-2026-88968  cli     fixed=2.1.252   live=2.1.345    ok
 | 能力 | 入口 | 行为 |
 |---|---|---|
 | 自检 | `guard/desktop_guard.py` | 12 行：armor / framing / persona / watchdog / version / claude_md / style / mcp / skill / sessions / gateway / relay |
-| 体检 | `doctor.cmd` / `tools/doctor.py` | 27 项：Python、安装、数据根、managed policy、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
+| 体检 | `doctor.cmd` / `tools/doctor.py` | 28 项：Python、安装、数据根、managed policy、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
 | 发版门禁 | `tools/release_check.py` | 必填文件、MANIFEST、dist、版本一致、机器路径、密钥、可选 live |
 | 版本守卫 | `tools/version_guard.py` | app / CLI / gateway / sessions 与 `payload/tested-versions.json` 对照 |
 | 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
@@ -367,7 +367,7 @@ py -3 -X utf8 -m gateway_switch --install --force --start-proxy
 # 5) 验证
 py -3 -X utf8 -m verify
 py -3 -X utf8 -m verify --probe        # 真实行为探针（消耗少量 token）
-py -3 -X utf8 -m doctor                # 27 项体检
+py -3 -X utf8 -m doctor                # 28 项体检
 py -3 -X utf8 -m version_guard         # 版本漂移
 py -3 -X utf8 -m release_check         # 发版门禁（开发机）
 
@@ -422,7 +422,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/asar_patch.py` | L6 等长替换工具（scan/patch/restore，需管理员） |
 | `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`） |
 | `tools/verify.py` | 12 行守卫矩阵 + 中继自检 + 可选真实探针 |
-| `tools/doctor.py` / `doctor.cmd` | 一次体检 27 项，`--json` 可机读 |
+| `tools/doctor.py` / `doctor.cmd` | 一次体检 28 项，`--json` 可机读 |
 | `tools/release_check.py` | 发版门禁：必填文件/MANIFEST/dist/版本/路径/密钥 |
 | `tools/version_guard.py` | app/CLI/gateway/sessions 版本漂移提示 |
 | `guard/desktop_guard.py` | 守卫：armor/framing/persona/watchdog + 五层 + 网关 + 中继，`--fix` 自愈 |

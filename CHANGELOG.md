@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## v1.20 — 2026-12-11（全项目审查修复：watchdog task / OPSEC 校验 / 审查报告）
+
+- `desktop_guard.watchdog_state()` 同时检查 Startup 和计划任务
+  `ccdp-guard`；任务被删时判 drift，`--fix` 会重装任务。
+- `opsec.generate()` 对 `--vps` / `--user` / `--port` 做字符白名单校验，
+  避免模板注入。
+- 新增 `docs/AUDIT-v1.20.md`：盘点、门禁、发现/修复、限制与复现命令。
+- 文档 doctor 计数统一为 28 项。
+
+### 实测
+
+```
+guard: task 删除 -> watchdog drift; --fix -> installed; overall OK
+opsec --generate --vps '1.2.3.4;rm -rf' -> invalid VPS rc=2
+doctor: PASS（28 项）
+release_check --live: PASS
+Mimosa: 0 findings
+```
+
 ## v1.19 — 2026-12-11（OPSEC 分级：low / medium / high）
 
 - `opsec.py` 新增 `--profile low|medium|high`：
@@ -19,7 +38,7 @@ opsec --generate --profile high -> profile.txt=high, socks5h, unset SSH_AUTH_SOC
 opsec --generate --profile low  -> profile.txt=low, 无代理变量
 ```
 
-## v1.18 — 2026-12-11（CVE 版本守卫 · 公告快照 · doctor 27 项）
+## v1.18 — 2026-12-11（CVE 版本守卫 · 公告快照 · doctor 28 项）
 
 ### 新增
 
@@ -29,7 +48,7 @@ opsec --generate --profile low  -> profile.txt=low, 无代理变量
   - CVE-2026-7574（desktop，fixed 1.2279.0）
   - CVE-2026-88968（cli，fixed 2.1.252）
 - `tools/cve_guard.py`：数值版本比较，输出 ok/fail/warn；`--json` 可机读。
-- `doctor` 增加 `cve` 行，当前：
+- `doctor` 增加 `cve` 行（总 28 项），当前：
 
 ```text
 CVE-2026-88066  desktop fixed=1.8089.0  live=19.9903.1  ok

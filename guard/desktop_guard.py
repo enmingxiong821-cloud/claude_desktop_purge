@@ -71,8 +71,14 @@ def persona_state():
 
 
 def watchdog_state():
-    return {"state": "ok" if os.path.isfile(STARTUP) else "drift",
-            "startup": bool(os.path.isfile(STARTUP))}
+    startup = bool(os.path.isfile(STARTUP))
+    try:
+        import ccdp_watchdog as wd
+        task = bool(wd.task_installed())
+    except Exception:
+        task = False
+    return {"state": "ok" if startup and task else "drift",
+            "startup": startup, "task": task}
 
 
 def version_state():

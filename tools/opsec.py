@@ -12,6 +12,7 @@ usage:
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -67,6 +68,15 @@ def check(profile="medium"):
 
 def generate(vps, user, port, profile="medium"):
     profile = str(profile or "medium").lower()
+    if not re.fullmatch(r"[A-Za-z0-9._:-]{1,255}", str(vps)):
+        print("[X] invalid VPS value")
+        return 2
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", str(user)):
+        print("[X] invalid SSH user")
+        return 2
+    if not (1 <= int(port) <= 65535):
+        print("[X] invalid port")
+        return 2
     OPS.mkdir(parents=True, exist_ok=True)
     (OPS / "profile.txt").write_text(profile + "\n", encoding="utf-8")
     proxy = (
