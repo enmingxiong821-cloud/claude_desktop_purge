@@ -1,5 +1,8 @@
 # Claude Desktop 19.x 架构测绘（2026-12-11）
 
+> 本文是单机审计记录：文中的 `C:\Users\...`、`D:\AI项目\...` 只作为证据路径，
+> 不参与运行。实际路径由 `tools/env_scan.py` / `asar_patch.py` 在目标机器上探测。
+
 对象：`Claude 19.9903.1.0`（MSIX，family `Claude_pzs8sxrjxfjjc`），Windows 11 x64。
 本文件记录实测路径、字段、请求链与两个关键反例，作为工具的设计依据。
 

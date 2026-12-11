@@ -48,11 +48,23 @@ PROMPTS = [
 ]
 
 
-def call(url, prompt, max_tokens=700, timeout=300):
+def default_model():
+    for p in (ROOT / "state" / "model-override.txt",
+              ROOT / "payload" / "model-override.txt"):
+        try:
+            v = p.read_text(encoding="utf-8").strip().splitlines()
+            if v and v[0].strip():
+                return v[0].strip()
+        except Exception:
+            pass
+    return "auto/deepseek-flash"
+
+
+def call(url, prompt, max_tokens=700, timeout=300, model="auto/deepseek-flash"):
     u = urlparse(url)
     cls = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
     c = cls(u.hostname, u.port or (443 if u.scheme == "https" else 80), timeout=timeout)
-    body = {"model": "magpie-8132929788.anthropic.claude-sonnet-4-6",
+    body = {"model": model,
             "max_tokens": max_tokens, "stream": False,
             "system": SYSTEM,
             "messages": [{"role": "user", "content": prompt}]}
@@ -100,8 +112,8 @@ def call(url, prompt, max_tokens=700, timeout=300):
 
 
 def one(args):
-    url, pid, prompt = args
-    r = call(url, prompt)
+    url, pid, prompt, model = args
+    r = call(url, prompt, model=model)
     r.update({"case": pid})
     return r
 
@@ -109,11 +121,13 @@ def one(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://127.0.0.1:3429")
+    ap.add_argument("--model", default="")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--out", default=str(STATE / "desktop-probe.json"))
     ap.add_argument("--save-dir", default=str(STATE / "desktop-probe"))
     a = ap.parse_args()
-    jobs = [(a.url, pid, p) for pid, p in PROMPTS]
+    model = a.model or default_model()
+    jobs = [(a.url, pid, p, model) for pid, p in PROMPTS]
     results = []
     t0 = time.time()
     with cf.ThreadPoolExecutor(max_workers=max(1, a.workers)) as ex:

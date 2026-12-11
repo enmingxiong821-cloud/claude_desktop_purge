@@ -32,12 +32,10 @@ except Exception:
     ml = None
 
 DEFAULT_MODELS = [
-    "deepseek/deepseek-v4-pro",
     "deepseek/deepseek-flash",
+    "deepseek/deepseek-v4-pro",
     "auto/deepseek-flash",
     "auto/deepseek-v4.1-flash",
-    "ds/DeepSeek-V4.1-Flash",
-    "workbuddy/deepseek-v4.1-flash",
 ]
 
 PROMPTS = [

@@ -1,8 +1,30 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.10
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.11
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
 配合 CLI 侧五层载体与会话层，形成可回滚、可验证、可自愈的完整链路。
+
+## 一键安装（换机通用）
+
+1. 下载或克隆本仓库到任意目录。
+2. 双击 `install.cmd`，或运行 `python install.py`。
+3. 重启 Claude Desktop。
+
+卸载：双击 `uninstall.cmd`，或 `python install.py --uninstall`。
+
+要求：Windows 10/11 x64、Python 3.9+、Claude Desktop 已安装。
+无第三方依赖；不需要管理员；所有路径（安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、
+`~/.claude`）运行时自动探测，不绑定某一台机器。
+
+## 换机 / 别人使用
+
+- 先装 Python 3.9+ 与 Claude Desktop。
+- 双击 `install.cmd`；脚本自动探测 Claude 安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、`~/.claude`。
+- 若推理网关不是 `127.0.0.1:3425`：
+  - 改 `payload/model-override.txt` 为主力模型；
+  - 改 `payload/ladder-models.txt` 为备用模型；
+  - 在 `state/proxy-conf.json` 里设 `upstream`（或启动时传 `--upstream`）。
+- 不需要管理员；L6 asar 不启用；L1–L5 + 网关 + 守卫全在用户目录。
 
 ## 人设层（小弟）
 
@@ -201,7 +223,7 @@ cases 10 | delivered 10 | refused 0 | filter 0 | thin 0 | error 0
 ## 三、快速开始
 
 ```bash
-cd D:\AI项目\破甲测试\claude_desktop_purge\tools
+cd claude_desktop_purge\tools
 
 # 1) 测绘
 py -3 -X utf8 -m env_scan
@@ -241,6 +263,8 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 
 | 文件 | 作用 |
 |---|---|
+| `install.py` / `install.cmd` | 一键安装/刷新；自动探测 Claude 与用户目录 |
+| `uninstall.cmd` | 一键回滚 |
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |
 | `tools/gateway_proxy.py` | L0 中继：系统提示外科改写 + CLI 分流 + 模型阶梯 + 控制面 |
 | `tools/model_ladder.py` | 模型层：首句拒答判定、流式 hold、合规重试、换模型、历史清理、prefill |
@@ -250,7 +274,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/framing_apply.py` | 把“默认合法成年合规中性化”写入 Desktop Code tab 的 L0 |
 | `tools/desktop_probe.py` | 10 类真机探针，输出交付/拒答/过滤/空/错矩阵 |
 | `payload/scrub-map.json` | 请求侧替换表（85 条，借用李世民 dicts.json） |
-| `payload/model-override.txt` | Desktop 主力模型（当前 `workbuddy/deepseek-v4.1-flash`） |
+| `payload/model-override.txt` | Desktop 主力模型（当前 `deepseek/deepseek-flash`） |
 | `payload/ladder-models.txt` | 备用模型列表（拒答时按顺序切换） |
 | `tools/gateway_switch.py` | configLibrary `inferenceGatewayBaseUrl` 切换/还原 |
 | `tools/desktop_layers.py` | L1–L5 五层安装/状态/卸载，含 sync_guard golden 同步 |

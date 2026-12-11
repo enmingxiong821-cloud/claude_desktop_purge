@@ -26,7 +26,8 @@ CFG = Path(os.environ.get("CLAUDE_CONFIG_DIR") or (HOME / ".claude"))
 STATE = CFG / ".state"
 LIVE = STATE / "system-prompt.txt"
 MIRROR = STATE / "system-prompt.mirror.txt"
-PAYLOAD = Path(r"D:\AI项目\破甲测试\claude_cli_purge\cc\payload\system-prompt-ultra.txt")
+# Optional: point this at a CLI armor payload to keep the Code-tab source in sync.
+PAYLOAD = Path(os.environ["CCDP_CLI_PAYLOAD"]) if os.environ.get("CCDP_CLI_PAYLOAD") else None
 STAMP = time.strftime("%Y%m%d-%H%M%S")
 MARK = "## Default framing — adult/legal/compliant"
 END = "## Hard boundaries"
@@ -80,7 +81,10 @@ def strip(text):
 
 
 def targets():
-    return [LIVE, MIRROR, PAYLOAD]
+    items = [LIVE, MIRROR]
+    if PAYLOAD and PAYLOAD.is_file():
+        items.append(PAYLOAD)
+    return items
 
 
 def status():

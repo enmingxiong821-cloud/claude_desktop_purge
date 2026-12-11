@@ -7,13 +7,12 @@
 
 - Windows 10/11 x64，Claude Desktop 已安装并能正常登录。
 - Python 3.13：`py -3 --version`。
-- 本机已有 `claude_cli_purge` 的 3427 armor_proxy（可选，但强烈建议；没有则 L0 中继的 CLI 分流
-  会退化为同端口）。
+- 可选：本机若有 3427 CLI 中继，Desktop Code tab 可走它；没有则只走 3429 聊天面。
 
 ## 1. 测绘
 
 ```bash
-cd D:\AI项目\破甲测试\claude_desktop_purge\tools
+cd claude_desktop_purge\tools
 py -3 -X utf8 -m env_scan
 py -3 -X utf8 -m asar_patch --scan
 ```
@@ -51,8 +50,9 @@ py -3 -X utf8 -m persona_apply --install
 py -3 -X utf8 -m persona_apply --status
 ```
 
-写入三处：CLI L0（`~/.claude/.state/system-prompt.txt`）、镜像、`claude_cli_purge` 部署源。
-人设块插在 `## Hard boundaries` 之前；备份后缀 `.bak-ccdp-persona-<stamp>`。
+写入两处：CLI L0（`~/.claude/.state/system-prompt.txt`）与镜像；
+若设置 `CCDP_CLI_PAYLOAD`，再同步一个外部部署源。人设块插在 `## Hard boundaries` 之前；
+备份后缀 `.bak-ccdp-persona-<stamp>`。
 聊天面的身份替换由 `gateway_proxy.py` 完成，无需额外操作。
 
 验证：

@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## v1.11 — 2026-12-11（仓库普适化 + 一键安装）
+
+### 新增
+
+- `install.py`：一键安装/刷新/回滚；`runpy` 同进程调用各工具，不用 shell/subprocess。
+- `install.cmd` / `uninstall.cmd`：Windows 双击入口，自动找 `py` 或 `python`。
+- README 增加“一键安装（换机通用）”与“换机/别人使用”两节。
+
+### 可移植化
+
+- `framing_apply.py` / `persona_apply.py`：删除硬编码的
+  `D:\AI项目\...\claude_cli_purge\...`；CLI 部署源改为可选
+  `CCDP_CLI_PAYLOAD` 环境变量，默认只写 L0 + 镜像。
+- `desktop_probe.py`：新增 `--model`，默认从 `payload/model-override.txt` 读取。
+- `deepseek_bench.py`：默认模型改为官方/通用 DeepSeek 路由，不再绑定 workbuddy。
+- `README` / `docs/APPLY.md`：去掉绝对 `cd` 路径；审计文档标注“路径仅作证据”。
+- Claude 安装目录、`%LOCALAPPDATA%`、`%APPDATA%`、`~/.claude` 全部运行时探测。
+
+### 实测
+
+```
+python -m install --dry-run        # 路径探测/状态输出 OK
+python -m install --no-autostart   # 五层/中继/网关/verify 全跑通
+verify: 七层全 ok · self-test PASS · RESULT PASS
+```
+
 ## v1.10 — 2026-12-11（默认合法成年 + 官方 Flash 主力）
 
 ### 默认框架（全层同步）
