@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.15
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.16
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -77,6 +77,17 @@ echo claude-sonnet-4-5 > payload/model-override.txt
 ```
 
 `doctor` 的 `model-route` 会直接显示 `raw -> resolved`；不是 DeepSeek 就转 `warn`。
+
+## OPSEC（隐蔽执行）
+
+```bash
+python tools/opsec.py --check
+python tools/opsec.py --generate --vps 203.0.113.10 --user ops
+python tools/opsec.py --clean
+```
+
+生成 `state/opsec/`：`proxychains.conf`、`ssh-tunnel.sh`、`opsec.env`、
+`scrape_template.py`。完整手册：`docs/OPSEC.md`。
 
 ## 守卫 / 自检 / 自愈 / 卸甲
 
@@ -372,6 +383,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/quality_gate.py` | 交付门禁：empty/refusal/truncated 常检，opening/no-artifact 可选严格模式 |
 | `tools/mcp_audit.py` | MCP 配置/命令路径/workspace-rules/SKILL.md 注入扫描 |
 | `tools/model_break_bench.py` | 模型级硬提示矩阵：直连 3425 + armor，输出 delivered/refused/filter |
+| `tools/opsec.py` / `opsec.cmd` | 本机 OPSEC：代理环境检查、proxychains/SSH 隧道/爬取模板生成、项目临时清理 |
 | `payload/model-aliases.json` | 新版 Desktop 的 Claude-safe 模型名 → 真实上游映射 |
 | `tools/deepseek_bench.py` | DeepSeek 多模型 × 硬提示对照，输出交付/拒答/过滤矩阵 |
 | `tools/provider_review_test.py` | 供应商审核链路自测：400 filter → 软化 → 200 |

@@ -45,6 +45,7 @@ REQUIRED = [
     "tools/release_check.py", "tools/version_guard.py", "tools/claude_paths.py",
     "tools/refusal_score.py", "tools/quality_gate.py",
     "tools/mcp_audit.py", "tools/model_break_bench.py",
+    "tools/opsec.py", "opsec.cmd",
     "payload/system-prompt-desktop-armor.txt", "payload/system-mode.txt",
     "payload/rules/workspace-rules.txt", "payload/tested-versions.json",
     "payload/model-aliases.json",

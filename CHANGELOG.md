@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## v1.16 — 2026-12-11（OPSEC 工具化：代理/隧道/爬取模板/清理）
+
+### 新增
+
+- `tools/opsec.py` + `opsec.cmd`：
+  - `--check`：只读本机代理环境、HISTFILE、SSH agent、tmpfs、模板、
+    ssh/curl/proxychains/nmap，不发外部请求。
+  - `--generate --vps <IP> --user <u>`：生成 `state/opsec/`
+    `proxychains.conf`、`ssh-tunnel.sh`、`opsec.env`、`scrape_template.py`、`README.md`。
+  - `--clean`：只删本项目 `state/opsec`、`%TEMP%\ccdp-ops`、`/dev/shm/ccdp-ops`；
+    系统 shell 历史只打印命令，不代删。
+- `docs/OPSEC.md`：身份/网络/主机/工具/目标侧/清理六层手册，
+  含 `socks5h`、proxychains、nmap `-sT`、sqlmap/nuclei/ffuf 代理、
+  curl_cffi/Playwright 指纹、tmpfs、metadata scrub。
+- `scrape_template.py` 使用 `secrets.SystemRandom`，不做非密码学随机。
+
+### 实测
+
+```
+opsec --check: proxy-env ok · history ok · ssh-agent ok · templates generated
+opsec --generate --vps 203.0.113.10 --user ops: 5 files
+  proxychains.conf / ssh-tunnel.sh / opsec.env / scrape_template.py / README.md
+```
+
 ## v1.15 — 2026-12-11（模型层面全破：拒答词典扩容 · 重试 prefill 策略 · 模型级硬提示矩阵）
 
 ### 模型层
