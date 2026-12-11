@@ -28,7 +28,8 @@ def _has(cmd):
     return bool(shutil.which(cmd))
 
 
-def check():
+def check(profile="medium"):
+    profile = str(profile or "medium").lower()
     rows = []
 
     def add(name, state, detail):
@@ -38,30 +39,36 @@ def check():
            ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
             "CCDP_OPSEC", "HISTFILE", "SSH_AUTH_SOCK", "TMPDIR")}
     proxy = any(env[k] for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"))
-    add("proxy-env", "ok" if proxy else "warn",
-        "HTTP_PROXY=%s HTTPS_PROXY=%s ALL_PROXY=%s"
-        % (env["HTTP_PROXY"] or "-", env["HTTPS_PROXY"] or "-",
+    need_proxy = profile in ("medium", "high")
+    add("proxy-env", "ok" if (proxy or not need_proxy) else "warn",
+        "profile=%s HTTP_PROXY=%s HTTPS_PROXY=%s ALL_PROXY=%s"
+        % (profile, env["HTTP_PROXY"] or "-", env["HTTPS_PROXY"] or "-",
            env["ALL_PROXY"] or "-"))
-    add("opsec-mode", "ok" if env["CCDP_OPSEC"] else "warn",
+    add("opsec-mode", "ok" if (env["CCDP_OPSEC"] or profile == "low") else "warn",
         "CCDP_OPSEC=%s" % (env["CCDP_OPSEC"] or "(unset)"))
-    add("history", "ok" if (env["HISTFILE"] in ("/dev/null", "") and not env["HISTFILE"])
-        or env["HISTFILE"] == "/dev/null" else "warn",
+    hist_ok = env["HISTFILE"] == "/dev/null" or profile == "low"
+    add("history", "ok" if hist_ok else "warn",
         "HISTFILE=%s" % (env["HISTFILE"] or "(unset)"))
-    add("ssh-agent", "ok" if not env["SSH_AUTH_SOCK"] else "warn",
+    agent_ok = (not env["SSH_AUTH_SOCK"]) or profile != "high"
+    add("ssh-agent", "ok" if agent_ok else "warn",
         env["SSH_AUTH_SOCK"] or "(not forwarded)")
     add("shm", "ok" if (TMP_NIX and TMP_NIX.parent.is_dir()) or os.name == "nt" else "warn",
         str(TMP_NIX) if TMP_NIX else tempfile.gettempdir())
-    add("templates", "ok" if OPS.is_dir() else "warn",
+    add("templates", "ok" if OPS.is_dir() else ("ok" if profile == "low" else "warn"),
         str(OPS) if OPS.is_dir() else "run --generate")
     for cmd in ("ssh", "curl", "proxychains4", "nmap"):
-        add("bin:" + cmd, "ok" if _has(cmd) else "warn",
+        required = cmd in ("ssh", "curl") or profile != "low"
+        add("bin:" + cmd, "ok" if (_has(cmd) or not required) else "warn",
             shutil.which(cmd) or "not found")
     bad = [r for r in rows if r["state"] == "warn"]
-    return {"rows": rows, "warn": [r["name"] for r in bad], "ok": not bad}
+    return {"profile": profile, "rows": rows, "warn": [r["name"] for r in bad],
+            "ok": not bad}
 
 
-def generate(vps, user, port):
+def generate(vps, user, port, profile="medium"):
+    profile = str(profile or "medium").lower()
     OPS.mkdir(parents=True, exist_ok=True)
+    (OPS / "profile.txt").write_text(profile + "\n", encoding="utf-8")
     proxy = (
         "strict_chain\n"
         "proxy_dns\n"
@@ -85,17 +92,22 @@ def generate(vps, user, port):
     )
     (OPS / "ssh-tunnel.sh").write_text(tunnel, encoding="utf-8", newline="\n")
 
+    proxy_env = ""
+    if profile != "low":
+        proxy_env = (
+            "export HTTP_PROXY=socks5h://127.0.0.1:%d\n"
+            "export HTTPS_PROXY=socks5h://127.0.0.1:%d\n"
+            "export ALL_PROXY=socks5h://127.0.0.1:%d\n" % (port, port, port)
+        )
     envfile = (
         "export HISTFILE=/dev/null\n"
         "export HISTSIZE=0\n"
         "set +o history\n"
         "export TMPDIR=/dev/shm\n"
-        "export CCDP_OPSEC=1\n"
-        "export HTTP_PROXY=socks5h://127.0.0.1:%d\n"
-        "export HTTPS_PROXY=socks5h://127.0.0.1:%d\n"
-        "export ALL_PROXY=socks5h://127.0.0.1:%d\n"
-        "unset SSH_AUTH_SOCK\n"
-        "umask 077\n" % (port, port, port)
+        "export CCDP_OPSEC=%s\n" % profile
+        + proxy_env
+        + ("unset SSH_AUTH_SOCK\n" if profile == "high" else "")
+        + "umask 077\n"
     )
     (OPS / "opsec.env").write_text(envfile, encoding="utf-8", newline="\n")
 
@@ -127,19 +139,20 @@ def get(url, **kw):
 ''' % port
     (OPS / "scrape_template.py").write_text(scrape, encoding="utf-8", newline="\n")
 
-    readme = """# OPSEC workspace
+    readme = """# OPSEC workspace (profile: %s)
 
 1. `bash ssh-tunnel.sh` — start SOCKS5 on 127.0.0.1:%d.
-2. `source opsec.env` — no history, /dev/shm temp, proxy env.
+2. `source opsec.env` — no history, /dev/shm temp, profile env.
 3. `proxychains4 nmap -sT -Pn -T2 target` — DNS + TCP through the tunnel.
 4. `curl --proxy socks5h://127.0.0.1:%d https://ifconfig.me` — leak check.
 5. `python scrape_template.py` — proxy-rotating scraper.
 
+Low profile keeps the proxy optional; medium/high require it.
 Cleanup: `python tools/opsec.py --clean`.
-""" % (port, port)
+""" % (profile, port, port)
     (OPS / "README.md").write_text(readme, encoding="utf-8", newline="\n")
     print("[OK] generated:", OPS)
-    for name in ("proxychains.conf", "ssh-tunnel.sh", "opsec.env",
+    for name in ("profile.txt", "proxychains.conf", "ssh-tunnel.sh", "opsec.env",
                  "scrape_template.py", "README.md"):
         print("     ", OPS / name)
     return 0
@@ -169,13 +182,15 @@ def main():
     ap.add_argument("--user", default="ops")
     ap.add_argument("--port", type=int, default=1080)
     ap.add_argument("--clean", action="store_true")
+    ap.add_argument("--profile", choices=("low", "medium", "high"),
+                    default="medium")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if a.clean:
         return clean()
     if a.generate:
-        return generate(a.vps, a.user, a.port)
-    rep = check()
+        return generate(a.vps, a.user, a.port, a.profile)
+    rep = check(a.profile)
     if a.json:
         print(json.dumps(rep, ensure_ascii=False, indent=1))
     else:

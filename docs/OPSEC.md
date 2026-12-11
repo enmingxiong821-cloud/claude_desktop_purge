@@ -180,10 +180,24 @@ rm -rf /root/.bash_history /home/ops/.bash_history
 ## 8. 项目内置工具
 
 ```bash
-python tools/opsec.py --check
-python tools/opsec.py --generate --vps 203.0.113.10 --user ops
+python tools/opsec.py --check --profile low
+python tools/opsec.py --check --profile medium
+python tools/opsec.py --check --profile high
+
+python tools/opsec.py --generate --profile medium --vps 203.0.113.10 --user ops
 python tools/opsec.py --clean
 ```
+
+分级：
+
+| profile | 适用 | 要求 |
+|---|---|---|
+| `low` | 普通资料、一般采集 | 代理可选；临时目录/UA/限速即可 |
+| `medium` | 敏感评估、需要隐藏住宅 IP | VPS SOCKS + `socks5h` + 无历史 + tmpfs |
+| `high` | 公网高敏、长期对抗 | 一次性设备/VPS + 独立身份/支付 + 代理链 + redirector + 任务后销毁 |
+
+`--generate` 会写 `state/opsec/profile.txt`，`opsec.env` 按 profile 生成：
+low 不强制代理，medium/high 写入 `socks5h`，high 额外 `unset SSH_AUTH_SOCK`。
 
 `--generate` 写入 `state/opsec/`：
 

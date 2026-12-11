@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## v1.19 — 2026-12-11（OPSEC 分级：low / medium / high）
+
+- `opsec.py` 新增 `--profile low|medium|high`：
+  - `low`：普通采集；代理可选，只要求 ssh/curl/tmp。
+  - `medium`：敏感评估；要求代理环境、无历史、tmpfs，proxy 变量写 `socks5h`。
+  - `high`：公网高敏；额外 `unset SSH_AUTH_SOCK`，模板含一次性 VPS/redirector 流程。
+- `--generate` 写 `state/opsec/profile.txt`，`opsec.env` 按 profile 生成；
+  `low` 不强制代理，`medium/high` 写代理，`high` 清 SSH agent。
+- `--check` 按 profile 判定 warn：low 不会因为缺 proxychains/nmap 报错。
+- 文档：`docs/OPSEC.md` 增加分级表。
+
+### 实测
+
+```
+opsec --check --profile low -> OK
+opsec --generate --profile high -> profile.txt=high, socks5h, unset SSH_AUTH_SOCK
+opsec --generate --profile low  -> profile.txt=low, 无代理变量
+```
+
 ## v1.18 — 2026-12-11（CVE 版本守卫 · 公告快照 · doctor 27 项）
 
 ### 新增

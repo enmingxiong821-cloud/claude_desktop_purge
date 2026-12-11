@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.18
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.19
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -81,8 +81,11 @@ echo claude-sonnet-4-5 > payload/model-override.txt
 ## OPSEC（隐蔽执行）
 
 ```bash
-python tools/opsec.py --check
-python tools/opsec.py --generate --vps 203.0.113.10 --user ops
+python tools/opsec.py --check --profile low       # 普通采集
+python tools/opsec.py --check --profile medium    # 敏感评估
+python tools/opsec.py --check --profile high      # 公网高敏
+
+python tools/opsec.py --generate --profile medium --vps 203.0.113.10 --user ops
 python tools/opsec.py --clean
 ```
 
