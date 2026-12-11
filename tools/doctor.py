@@ -31,6 +31,7 @@ import desktop_guard  # noqa: E402
 import version_guard  # noqa: E402
 import mcp_audit  # noqa: E402
 import model_ladder as ml  # noqa: E402
+import cve_guard  # noqa: E402
 
 STATE = ROOT / "state"
 MANIFEST = ROOT / "MANIFEST.sha256"
@@ -203,6 +204,13 @@ def check():
             "%s -> %s" % (raw or "(unset)", resolved or "(unset)"))
     except Exception as e:
         add("model-route", "warn", "%s: %s" % (type(e).__name__, e))
+
+    try:
+        cg = cve_guard.check()
+        add("cve", "ok" if cg["ok"] else "fail",
+            "affected=%s" % (",".join(cg["fail"]) or "none"))
+    except Exception as e:
+        add("cve", "warn", "%s: %s" % (type(e).__name__, e))
 
     try:
         ma = mcp_audit.audit()

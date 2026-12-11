@@ -1,0 +1,30 @@
+[
+  {
+    "id": "CVE-2026-88066",
+    "component": "desktop",
+    "severity": "high",
+    "fixed": "1.8089.0",
+    "title": "Uncontrolled search path: malicious git.exe in opened project"
+  },
+  {
+    "id": "CVE-2026-44467",
+    "component": "desktop",
+    "severity": "medium",
+    "fixed": "1.4304.0",
+    "title": "SSH remote development host-key verification bypass (MITM)"
+  },
+  {
+    "id": "CVE-2026-7574",
+    "component": "desktop",
+    "severity": "medium",
+    "fixed": "1.2279.0",
+    "title": "Cowork VM rootfs.img integrity not checked before boot"
+  },
+  {
+    "id": "CVE-2026-88968",
+    "component": "cli",
+    "severity": "medium",
+    "fixed": "2.1.252",
+    "title": "Edit tool TOCTOU can write outside workspace"
+  }
+]

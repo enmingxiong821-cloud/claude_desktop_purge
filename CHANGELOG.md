@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## v1.18 — 2026-12-11（CVE 版本守卫 · 公告快照 · doctor 27 项）
+
+### 新增
+
+- `payload/security-advisories.json`：Desktop/CLI 公告快照：
+  - CVE-2026-88066（desktop，fixed 1.8089.0）
+  - CVE-2026-44467（desktop，fixed 1.4304.0）
+  - CVE-2026-7574（desktop，fixed 1.2279.0）
+  - CVE-2026-88968（cli，fixed 2.1.252）
+- `tools/cve_guard.py`：数值版本比较，输出 ok/fail/warn；`--json` 可机读。
+- `doctor` 增加 `cve` 行，当前：
+
+```text
+CVE-2026-88066  desktop fixed=1.8089.0  live=19.9903.1  ok
+CVE-2026-88968  cli     fixed=2.1.252   live=2.1.345    ok
+cve: PASS
+```
+
+- `release_check` 必填文件加入 `cve_guard.py`。
+
+### 说明
+
+公告数据来自 CVE/GitHub Advisory/VulDB 等公开归档的检索快照；
+`cve_guard` 只做本地版本比较，不联网、不修改安装。
+
 ## v1.17 — 2026-12-11（MSIX 数据根 · Claude-safe /v1/models · relay 停止兜底）
 
 ### 数据根
