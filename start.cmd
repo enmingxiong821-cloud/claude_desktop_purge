@@ -13,11 +13,11 @@ if not "%CCDP_ELEVATE%"=="0" (
 :menu
 cls
 echo ============================================================
-echo   Claude Desktop purge v1.26 (admin menu)
+echo   Claude Desktop purge v1.27 (admin menu)
 echo ============================================================
-echo   [1] install / update
-echo   [2] status / repair
-echo   [3] detect machine + apply profile
+echo   [1] one-click solve (check + armor + guard + self-test)
+echo   [2] status / self-test
+echo   [3] repair
 echo   [4] uninstall
 echo   [5] OPSEC
 echo   [6] model test
@@ -28,9 +28,9 @@ if "%CHOICE%"=="0" goto end
 if "%CHOICE%"=="6" goto models
 if "%CHOICE%"=="5" goto opsec
 if "%CHOICE%"=="4" goto uninstall
-if "%CHOICE%"=="3" goto config
-if "%CHOICE%"=="2" goto repair
-if "%CHOICE%"=="1" goto install
+if "%CHOICE%"=="3" goto repair
+if "%CHOICE%"=="2" goto status
+if "%CHOICE%"=="1" goto solve
 goto menu
 
 :runpy
@@ -48,16 +48,16 @@ if not defined PY (
 )
 goto menu
 
-:install
-call :runpy install
+:solve
+call :runpy solve
+goto menu
+
+:status
+call :runpy status
 goto menu
 
 :repair
 call :runpy repair
-goto menu
-
-:config
-call :runpy config
 goto menu
 
 :uninstall

@@ -50,13 +50,27 @@ def call(tool, *args):
 def main():
     ap = argparse.ArgumentParser(prog="ccdp")
     ap.add_argument("action", choices=(
-        "install", "status", "repair", "uninstall", "config",
+        "solve", "install", "status", "repair", "uninstall", "config",
         "opsec", "models", "guard", "watchdog"))
     ap.add_argument("--profile", choices=("low", "medium", "high"),
                     default="low")
     ap.add_argument("--once", action="store_true")
     a = ap.parse_args()
 
+    if a.action == "solve":
+        print("[1/6] 本机体检 / profile")
+        call("setup_profile", "--detect", "--apply")
+        print("[2/6] 装甲安装 / 更新")
+        call("install")
+        print("[3/6] 守卫修复")
+        call("desktop_guard", "--fix")
+        print("[4/6] 守卫循环 / 计划任务")
+        call("ccdp_watchdog", "--scheduled")
+        print("[5/6] 甲与守卫状态")
+        call("doctor")
+        print("[6/6] 端到端验证")
+        call("verify")
+        return 0
     if a.action == "install":
         return call("install")
     if a.action == "status":

@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## v1.27 — 2026-12-12（一键解决：体检 + 装甲 + 守卫 + 自检合并）
+
+- 新增 `ccdp.py solve`：
+  1. `setup_profile --detect --apply`（本机体检/profile）
+  2. `install`（装甲安装/更新）
+  3. `desktop_guard --fix`（甲层/网关/中继修复）
+  4. `ccdp_watchdog --scheduled`（守卫循环 + 计划任务）
+  5. `doctor`（29 项状态）
+  6. `verify`（端到端）
+- `开始.cmd` 菜单改为：
+
+```text
+[1] 一键解决（体检 + 装甲 + 守卫 + 自检）
+[2] 状态 / 自检
+[3] 一键修复
+[4] 卸载
+[5] OPSEC
+[6] 模型测试
+[0] 退出
+```
+
+- `[1]` 直接调用 `ccdp.py solve`，不再需要分别点配置/安装/体检/修复。
+- 计划任务 `ccdp-guard` 仍每 1 分钟 `--scheduled`；loop 被杀自动重拉。
+- `开始.cmd` 保留单入口，`bootstrap.cmd` 只用于纯净机首次下载。
+
+### 实测
+
+```
+开始.cmd：菜单显示正常，[1] -> solve
+ccdp solve：profile → install → guard --fix → watchdog --scheduled → doctor → verify
+doctor：PASS（29 项）
+release_check --live：PASS
+```
+
 ## v1.26 — 2026-12-12（守卫自愈闭环：循环被杀也能拉起）
 
 - 计划任务 `ccdp-guard` 的 action 从 `--once` 改为 `--scheduled`：

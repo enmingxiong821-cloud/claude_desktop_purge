@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.26
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.27
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -17,14 +17,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubus
 `开始.cmd` 菜单（所有功能都在这一处）：
 
 ```text
-[1] 一键破甲 / 更新
-[2] 体检 / 修复
-[3] 环境体检 / 自动配置
+[1] 一键解决（体检 + 装甲 + 守卫 + 自检）
+[2] 状态 / 自检
+[3] 一键修复
 [4] 卸载
 [5] OPSEC
 [6] 模型测试
 [0] 退出
 ```
+
+`[1]` 会自动：detect profile → install/update armor → guard --fix →
+watchdog --scheduled → doctor → verify，一次完成。
 
 所有入口自动 UAC 提权；`install.py` 直接运行时也会对安装/卸载/修复自提权
 （`--no-elevate` 可关闭）。`start.cmd` 是同一菜单的英文版。
@@ -181,6 +184,7 @@ CVE-2026-88968  cli     fixed=2.1.252   live=2.1.345    ok
 | 发版门禁 | `tools/release_check.py` | 必填文件、MANIFEST、dist、版本一致、机器路径、密钥、可选 live |
 | 版本守卫 | `tools/version_guard.py` | app / CLI / gateway / sessions 与 `payload/tested-versions.json` 对照 |
 | 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
+| 一键解决 | `ccdp.py solve` | profile → install → guard --fix → watchdog --scheduled → doctor → verify |
 | 守护自愈 | `ccdp_watchdog.py --scheduled` | 每 1 分钟 sweep；loop 被杀自动重拉 |
 | 常驻 | `ccdp_watchdog.py --loop` | 每 1 分钟扫一次；漂移自动修；日志 `state/watchdog.log` |
 | 双自启 | Startup `.cmd` + 计划任务 `ccdp-guard` | 登录拉起；计划任务每 1 分钟兜底 |
@@ -459,7 +463,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `bootstrap.ps1` / `bootstrap.cmd` | 零文件一键：下载仓库 → 找/装 Python → 运行 install；参数透传；自动提权 |
 | `开始.cmd` / `start.cmd` | 唯一管理员菜单：破甲/体检/修复/配置/卸载/OPSEC/模型测试；UAC 自提升 |
 | `_elevate.vbs` | 批处理提权（`cmd.exe /c` 目标），保证提权后有可见窗口 |
-| `tools/ccdp.py` | 一站式调度：install/status/repair/uninstall/config/opsec/models/guard/watchdog |
+| `tools/ccdp.py` | 一站式调度：solve/install/status/repair/uninstall/config/opsec/models/guard/watchdog |
 | `tools/setup_profile.py` | 检测本机 OS/Python/Claude/数据根/网关/端口/上游模型，生成 `state/profile.json` 并按本机模型写 override |
 | `install.py` | 安装/刷新；自动探测 Claude 与用户目录；含 framing/persona；自提权 |
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |
