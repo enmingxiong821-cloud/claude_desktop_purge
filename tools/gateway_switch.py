@@ -39,6 +39,8 @@ LOCAL = os.environ.get("LOCALAPPDATA") or ""
 LIB = str(claude_paths.config_library())
 PROXY_HOST = "127.0.0.1"
 PROXY_PORT = 3429
+# Claude-safe model ids for new Desktop model validation (vendor-denylist safe).
+SAFE_MODELS = ["claude-sonnet-4-5", "claude-opus-4-5", "claude-haiku-4-5"]
 
 
 def _powershell():
@@ -244,6 +246,10 @@ def cmd_install(force, do_start):
         st["at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         write_state(st)
     d["inferenceGatewayBaseUrl"] = to_proxy(url)
+    ims = d.get("inferenceModels")
+    if not ims:
+        d["inferenceModels"] = SAFE_MODELS
+        print("[OK] inferenceModels ->", ",".join(SAFE_MODELS))
     atomic_write_json(p, d)
     print("[OK] baseUrl ->", d["inferenceGatewayBaseUrl"])
     print("     backup :", bak)

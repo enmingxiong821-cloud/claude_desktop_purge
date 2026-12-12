@@ -5,4 +5,8 @@ If WScript.Arguments.Count = 0 Then WScript.Quit 2
 target = WScript.Arguments(0)
 args = ""
 If WScript.Arguments.Count > 1 Then args = WScript.Arguments(1)
-sh.ShellExecute target, args, "", "runas", 1
+
+' Run the batch through an elevated cmd.exe so the console stays visible.
+cmd = "cmd.exe"
+cmdargs = "/c " & """" & target & " " & args & """"
+sh.ShellExecute cmd, cmdargs, "", "runas", 1

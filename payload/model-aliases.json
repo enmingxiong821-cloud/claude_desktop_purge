@@ -2,6 +2,10 @@
   "claude-sonnet-4-5": "deepseek/deepseek-flash",
   "claude-opus-4-5": "deepseek/deepseek-v4-pro",
   "claude-haiku-4-5": "deepseek/deepseek-flash",
-  "claude-sonnet-4-5[1m]": "deepseek/deepseek-flash",
-  "claude-opus-4-5[1m]": "deepseek/deepseek-v4-pro"
+  "claude-sonnet-5": "deepseek/deepseek-flash",
+  "claude-sonnet-5[1m]": "deepseek/deepseek-flash",
+  "claude-opus-4-8": "deepseek/deepseek-v4-pro",
+  "claude-opus-4-8[1m]": "deepseek/deepseek-v4-pro",
+  "claude-haiku-4-5[1m]": "deepseek/deepseek-flash",
+  "my-claude-proxy": "deepseek/deepseek-flash"
 }

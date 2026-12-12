@@ -157,6 +157,24 @@ def armor_prompt():
     return _ARMOR_CACHE["text"]
 
 
+def render_armor():
+    """Armor text with runtime tokens filled from the detected model."""
+    txt = armor_prompt()
+    return txt.replace("{{MODEL_ID}}", model_id_text())
+
+
+def model_id_text():
+    try:
+        m = ml.resolve_model(ml.override_model()) or "deepseek/deepseek-flash"
+    except Exception:
+        m = "deepseek/deepseek-flash"
+    return m
+
+
+def render_rules(rules):
+    return rules.replace("{{MODEL_ID}}", model_id_text())
+
+
 def models_payload():
     """Claude-safe model list for newer Desktop model validation."""
     aliases = ml.model_aliases()
@@ -240,7 +258,7 @@ def last_user_text(obj):
 
 def patch_text(text):
     """Return (new_text, hits). Idempotent."""
-    rules = current_rules()
+    rules = render_rules(current_rules())
     hits = []
     for rx, repl in REPLACEMENTS:
         new, n = rx.subn(repl, text)
@@ -255,10 +273,10 @@ def patch_text(text):
 
 def patch_obj(obj):
     """Patch the system field of a JSON request. Returns hits."""
-    rules = current_rules()
+    rules = render_rules(current_rules())
     hits = []
     if system_mode() == "replace":
-        txt = (armor_prompt() + "\n\n" + rules).strip()
+        txt = (render_armor() + "\n\n" + rules).strip()
         if isinstance(obj.get("instructions"), str) or (
                 isinstance(obj.get("messages"), list) and "system" not in obj):
             if "instructions" in obj:
