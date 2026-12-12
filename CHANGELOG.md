@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## v1.25 — 2026-12-12（入口合并 · 一键调度 · 守卫 1 分钟）
+
+### 合并
+
+- 新增 `tools/ccdp.py` 一站式调度：
+  `install / status / repair / uninstall / config / opsec / models / guard / watchdog`。
+- `开始.cmd` / `start.cmd` 只剩一个菜单，全部动作走 `ccdp.py`。
+- 删除重复入口：`install.cmd`、`uninstall.cmd`、`doctor.cmd`、`opsec.cmd`、
+  `安装.cmd`、`卸载.cmd`、`体检.cmd`、`状态.cmd`、`修复.cmd`、
+  `配置.cmd`、`一键破甲.cmd`、`autocfg.cmd`、`setup.cmd`。
+- 保留 `bootstrap.cmd` 作为纯净机首次下载入口；装好后只用 `开始.cmd`。
+
+### 守卫
+
+- watchdog 默认间隔 300s → **60s**；计划任务 `ccdp-guard` 从 5 分钟改为 **1 分钟**。
+- `ccdp.py guard` = `desktop_guard --fix` → `ccdp_watchdog --once` → `verify`。
+- 双自启仍保留：Startup `ccdp-guard.cmd` + 计划任务 `ccdp-guard`。
+- 守卫检查：armor/framing/persona/watchdog/version + 五层 + 网关 + 中继；
+  relay 掉线自动起，gateway 漂移自动改回 3429，文件层缺失自动补。
+
+### 实测
+
+```
+开始.cmd：单菜单显示正常
+ccdp status：doctor PASS（29 项）+ version OK
+watchdog：60s loop + 1min task
+```
+
 ## v1.24 — 2026-12-12（提权修复 · 真实模型名 · 模型校验 · 反注入）
 
 ### 修复与加固

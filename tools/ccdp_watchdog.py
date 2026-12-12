@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """ccdp_watchdog.py — keep the Desktop purge in place across restarts/updates
 
-Loop (default 300s):
+Loop (default 60s):
   * relay up?            -> start if down
   * gateway -> 3429?     -> re-point if drift
   * file layers present? -> re-apply (CLAUDE.md / style / MCP / skill)
@@ -147,7 +147,7 @@ def install_task():
     exe = _pythonw()
     tr = '"\\"%s\\" \\"%s\\" --once"' % (exe, Path(__file__).resolve())
     args = [SCHTASKS, "/Create", "/TN", TASK_NAME, "/TR", tr,
-            "/SC", "MINUTE", "/MO", "5", "/F"]
+            "/SC", "MINUTE", "/MO", "1", "/F"]
     try:
         rc = os.spawnv(os.P_WAIT, SCHTASKS, args)
     except Exception as e:
@@ -230,7 +230,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--loop", action="store_true")
-    ap.add_argument("--interval", type=int, default=300)
+    ap.add_argument("--interval", type=int, default=60)
     ap.add_argument("--install-autostart", action="store_true")
     ap.add_argument("--remove-autostart", action="store_true")
     ap.add_argument("--install-task", action="store_true")
