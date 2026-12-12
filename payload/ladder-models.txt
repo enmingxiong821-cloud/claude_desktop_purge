@@ -1,2 +1,2 @@
-deepseek/deepseek-v4-pro
+auto/deepseek-v4-pro
 auto/deepseek-flash

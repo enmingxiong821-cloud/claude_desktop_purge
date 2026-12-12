@@ -203,6 +203,7 @@ def main():
     rc = run("desktop_layers", "--install", "--force")
     if rc != 0:
         print("[!] layer install returned", rc)
+    run("setup_profile", "--detect", "--apply", critical=False)
     run("framing_apply", "--install", critical=False)
     run("persona_apply", "--install", critical=False)
     run("gateway_proxy", "--start", "--port", str(PORT), critical=False)

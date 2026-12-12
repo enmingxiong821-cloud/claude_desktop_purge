@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.22
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.23
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -37,6 +37,33 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubus
 | `体检.cmd` / `状态.cmd` | doctor + guard 状态 |
 | `修复.cmd` | guard --fix + verify |
 | `卸载.cmd` | 完整回滚 |
+| `配置.cmd` / `autocfg.cmd` | 环境体检 / 自动配置：检测本机后生成 profile |
+
+### 本机自动配置
+
+`配置.cmd` / `autocfg.cmd` 不写死任何本机路径，按实际检测生成：
+
+```text
+OS / 架构
+Python 可执行文件（runtime → py → python）
+Claude 安装目录
+Claude 数据根（Claude-3p / Claude-Data / MSIX Packages）
+configLibrary
+Gateway baseUrl / relay 端口 / 3425/3427/3429 存活
+上游 /v1/models 列表
+```
+
+写入：
+
+```text
+state/profile.json
+state/profile-config.json
+payload/model-override.txt    # 按本机上游模型挑选主力
+payload/ladder-models.txt     # 按本机上游模型挑选救援
+```
+
+安装时自动运行；也可菜单 `[6] 环境体检 / 自动配置`。
+`doctor` 的 `profile` 行会读取并显示数据根与上游模型数。
 
 ### 底层注入与可见性
 
@@ -150,7 +177,7 @@ CVE-2026-88968  cli     fixed=2.1.252   live=2.1.345    ok
 | 能力 | 入口 | 行为 |
 |---|---|---|
 | 自检 | `guard/desktop_guard.py` | 12 行：armor / framing / persona / watchdog / version / claude_md / style / mcp / skill / sessions / gateway / relay |
-| 体检 | `doctor.cmd` / `tools/doctor.py` | 28 项：Python、安装、数据根、managed policy、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
+| 体检 | `doctor.cmd` / `tools/doctor.py` | 29 项：Python、安装、数据根、profile、managed policy、gateway、relay、lock、Startup、计划任务、state、bootstrap、版本、11 层、MANIFEST |
 | 发版门禁 | `tools/release_check.py` | 必填文件、MANIFEST、dist、版本一致、机器路径、密钥、可选 live |
 | 版本守卫 | `tools/version_guard.py` | app / CLI / gateway / sessions 与 `payload/tested-versions.json` 对照 |
 | 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
@@ -402,7 +429,7 @@ py -3 -X utf8 -m gateway_switch --install --force --start-proxy
 # 5) 验证
 py -3 -X utf8 -m verify
 py -3 -X utf8 -m verify --probe        # 真实行为探针（消耗少量 token）
-py -3 -X utf8 -m doctor                # 28 项体检
+py -3 -X utf8 -m doctor                # 29 项体检
 py -3 -X utf8 -m version_guard         # 版本漂移
 py -3 -X utf8 -m release_check         # 发版门禁（开发机）
 
@@ -430,6 +457,8 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 |---|---|
 | `bootstrap.ps1` / `bootstrap.cmd` | 零文件一键：下载仓库 → 找/装 Python → 运行 install；参数透传；自动提权 |
 | `start.cmd` / `_elevate.vbs` | 管理员菜单：安装 / 体检 / 修复 / 卸载 / OPSEC；UAC 自提升 |
+| `开始.cmd` / `配置.cmd` | 中文菜单与自动配置；全部调用 ASCII 脚本，避免中文文件名在批处理里报错 |
+| `autocfg.cmd` / `tools/setup_profile.py` | 检测本机 OS/Python/Claude/数据根/网关/端口/上游模型，生成 `state/profile.json` 并按本机模型写 override |
 | `install.py` / `install.cmd` | 一键安装/刷新；自动探测 Claude 与用户目录；含 framing/persona；自提权 |
 | `uninstall.cmd` | 一键回滚（网关/五层/framing/persona/自启/中继） |
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |
@@ -458,7 +487,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/asar_patch.py` | L6 等长替换工具（scan/patch/restore，需管理员） |
 | `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`） |
 | `tools/verify.py` | 12 行守卫矩阵 + 中继自检 + 可选真实探针 |
-| `tools/doctor.py` / `doctor.cmd` | 一次体检 28 项，`--json` 可机读 |
+| `tools/doctor.py` / `doctor.cmd` | 一次体检 29 项，`--json` 可机读 |
 | `tools/release_check.py` | 发版门禁：必填文件/MANIFEST/dist/版本/路径/密钥 |
 | `tools/version_guard.py` | app/CLI/gateway/sessions 版本漂移提示 |
 | `guard/desktop_guard.py` | 守卫：armor/framing/persona/watchdog + 五层 + 网关 + 中继，`--fix` 自愈 |

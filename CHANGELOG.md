@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## v1.23 — 2026-12-12（菜单修复 · 本机自动配置 profile）
+
+### 修复
+
+- `开始.cmd` 打不开/中文乱码：批处理统一改为 **GBK + CRLF**；
+  菜单用内置 `set /p`，所有菜单调用走 ASCII 脚本，避免中文文件名在批处理里被误解析。
+- `一键破甲.cmd` 改为直接调用 ASCII `install.cmd`；
+  `配置.cmd` 不再通过中文文件名调用，改用 `autocfg.cmd`。
+- `start.cmd` 保留英文菜单；中文菜单统一在 `开始.cmd`。
+
+### 本机自动配置
+
+- 新增 `tools/setup_profile.py`：检测本机详情，不写死路径：
+  OS/架构、Python、Claude 安装、数据根（`Claude-3p` / `Claude-Data` / MSIX）、
+  configLibrary、Gateway、3425/3427/3429 端口、上游 `/v1/models`。
+- 新增 `配置.cmd` / `autocfg.cmd` / `setup.cmd`：管理员入口，执行
+  `setup_profile.py --detect --apply`。
+- 安装流程自动运行 `setup_profile --detect --apply`，按检测到的上游模型写
+  `payload/model-override.txt` 与 `payload/ladder-models.txt`。
+- `desktop_layers.entry_mcp()` 优先使用 `state/profile.json` 里的 `mcp_python`。
+- `doctor` 新增 `profile` 行，doctor 总数 28 → 29。
+- 借鉴 zcode / claude cli 破甲项目的入口习惯：中文菜单 + 一键动作 + 自动体检配置。
+
+### 实测
+
+```
+开始.cmd（CCDP_ELEVATE=0，输入 6）：菜单显示正常，进入配置流程
+setup_profile --detect --apply:
+  data-root = 本机 Claude-3p
+  model-override = 检测到的上游模型
+  mcp-python = runtime Python
+doctor: profile ok，warn=none
+```
+
 ## v1.22 — 2026-12-12（中文入口 · L5 默认关闭 · 底层 system 替换）
 
 - 新增中文入口：`开始.cmd`、`一键破甲.cmd`、`安装.cmd`、`卸载.cmd`、

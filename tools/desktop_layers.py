@@ -290,8 +290,20 @@ def status_mcp():
             "config": str(DESK_CFG), "servers": servers, "entry": entry}
 
 
+def profile_mcp_python():
+    p = ROOT / "state" / "profile.json"
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        v = str(d.get("mcp_python") or "").strip()
+        if v and os.path.isfile(v):
+            return v
+    except Exception:
+        pass
+    return py_exe()
+
+
 def entry_mcp():
-    return {"command": py_exe(), "args": [str(MCP_SERVER)]}
+    return {"command": profile_mcp_python(), "args": [str(MCP_SERVER)]}
 
 
 def install_mcp():

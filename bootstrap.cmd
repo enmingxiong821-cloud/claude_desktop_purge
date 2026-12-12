@@ -8,7 +8,7 @@ if not "%errorlevel%"=="0" (
   exit /b
 )
 
-rem bootstrap.cmd â€” double-click entry: download/refresh repo, then install.
+rem bootstrap.cmd ¡ª double-click entry: download/refresh repo, then install.
 set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 if not exist "%PS%" set "PS=powershell"
 "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0bootstrap.ps1" %*

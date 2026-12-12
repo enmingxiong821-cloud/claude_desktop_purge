@@ -1,1 +1,1 @@
-deepseek/deepseek-flash
+auto/deepseek-flash

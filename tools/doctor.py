@@ -32,6 +32,7 @@ import version_guard  # noqa: E402
 import mcp_audit  # noqa: E402
 import model_ladder as ml  # noqa: E402
 import cve_guard  # noqa: E402
+import setup_profile  # noqa: E402
 
 STATE = ROOT / "state"
 MANIFEST = ROOT / "MANIFEST.sha256"
@@ -189,6 +190,14 @@ def check():
 
     boot = "repo=%s runtime=%s" % (BOOT_REPO.is_dir(), BOOT_PY.is_file())
     add("bootstrap", "ok" if BOOT_REPO.is_dir() else "warn", boot)
+
+    try:
+        pf = json.loads((STATE / "profile.json").read_text(encoding="utf-8"))
+        models = pf.get("upstream_models") or []
+        add("profile", "ok" if pf else "warn",
+            "data=%s models=%d" % (pf.get("claude_data", "?"), len(models)))
+    except Exception as e:
+        add("profile", "warn", "%s: %s" % (type(e).__name__, e))
 
     try:
         vg = version_guard.check()

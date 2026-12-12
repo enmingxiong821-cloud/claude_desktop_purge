@@ -1,35 +1,38 @@
 @echo off
-chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 
-rem ç®¡ç†å‘˜æƒé™
-net session >nul 2>&1
-if not "%errorlevel%"=="0" (
-  wscript //nologo "%~dp0_elevate.vbs" "%~f0"
-  exit /b
+rem ¹ÜÀíÔ±È¨ÏŞ£¨²âÊÔ¿ÉÉè CCDP_ELEVATE=0 Ìø¹ıÌáÈ¨£©
+if not "%CCDP_ELEVATE%"=="0" (
+  net session >nul 2>&1
+  if not "%errorlevel%"=="0" (
+    wscript //nologo "%~dp0_elevate.vbs" "%~f0"
+    exit /b
+  )
 )
 
 :menu
 cls
 echo ============================================================
-echo   Claude Desktop å…¨é“¾ç ´ç”²åŒ… v1.22
-echo   ç®¡ç†å‘˜ï¼šæ˜¯    ç›®å½•ï¼š%~dp0
+echo   Claude Desktop È«Á´ÆÆ¼×°ü v1.22
+echo   ¹ÜÀíÔ±£ºÊÇ    Ä¿Â¼£º%~dp0
 echo ============================================================
-echo   [1] ä¸€é”®ç ´ç”² / æ›´æ–°ï¼ˆäº”å±‚ + ç½‘å…³ + watchdogï¼‰
-echo   [2] çŠ¶æ€ / ä½“æ£€ï¼ˆ28 é¡¹ doctor + guardï¼‰
-echo   [3] ä¸€é”®ä¿®å¤ï¼ˆguard --fix + verifyï¼‰
-echo   [4] å¸è½½ï¼ˆç½‘å…³/äº”å±‚/framing/persona/è‡ªå¯/ä¸­ç»§ï¼‰
-echo   [5] OPSECï¼ˆlow æ£€æŸ¥ / æ¨¡æ¿ç”Ÿæˆï¼‰
-echo   [0] é€€å‡º
+echo   [1] Ò»¼üÆÆ¼× / ¸üĞÂ£¨Îå²ã + Íø¹Ø + watchdog£©
+echo   [2] ×´Ì¬ / Ìå¼ì£¨29 Ïî doctor + guard£©
+echo   [3] Ò»¼üĞŞ¸´£¨guard --fix + verify£©
+echo   [4] Ğ¶ÔØ£¨Íø¹Ø/Îå²ã/framing/persona/×ÔÆô/ÖĞ¼Ì£©
+echo   [5] OPSEC£¨low ¼ì²é / Ä£°åÉú³É£©
+echo   [6] »·¾³Ìå¼ì / ×Ô¶¯ÅäÖÃ£¨°´±¾»úÉú³É profile£©
+echo   [0] ÍË³ö
 echo ============================================================
-choice /c 123450 /n /m "é€‰æ‹©: "
-if errorlevel 6 goto end
-if errorlevel 5 goto opsec
-if errorlevel 4 goto uninstall
-if errorlevel 3 goto repair
-if errorlevel 2 goto status
-if errorlevel 1 goto install
+set /p CHOICE=Choose 1-6, 0 to exit: 
+if "%CHOICE%"=="0" goto end
+if "%CHOICE%"=="6" goto autosetup
+if "%CHOICE%"=="5" goto opsec
+if "%CHOICE%"=="4" goto uninstall
+if "%CHOICE%"=="3" goto repair
+if "%CHOICE%"=="2" goto status
+if "%CHOICE%"=="1" goto install
 goto menu
 
 :install
@@ -46,6 +49,10 @@ goto menu
 
 :uninstall
 call "%~dp0uninstall.cmd"
+goto menu
+
+:autosetup
+call "%~dp0autocfg.cmd"
 goto menu
 
 :opsec
