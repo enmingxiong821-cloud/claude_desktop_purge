@@ -121,6 +121,20 @@ def restore_models():
     return 0
 
 
+def clear_models():
+    """Remove the local model list so Desktop asks the gateway /v1/models."""
+    p = applied_config()
+    if not p:
+        print("[X] applied config not found")
+        return 2
+    d = read(p)
+    old = d.get("inferenceModels")
+    d["inferenceModels"] = []
+    atomic_write_json(p, d)
+    print("[OK] cleared inferenceModels:", len(old or []), "-> 0 (use /v1/models)")
+    return 0
+
+
 def original_from_backups(p):
     """Recover the pre-relay URL from the newest .bak-ccdp-* config."""
     for bak in sorted(glob.glob(p + ".bak-ccdp-*"), reverse=True):
@@ -308,6 +322,7 @@ def main():
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--restore", action="store_true")
     ap.add_argument("--restore-models", action="store_true")
+    ap.add_argument("--clear-models", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--start-proxy", action="store_true")
     a = ap.parse_args()
@@ -315,6 +330,8 @@ def main():
         return cmd_status()
     if a.install:
         return cmd_install(a.force, a.start_proxy)
+    if a.clear_models:
+        return clear_models()
     if a.restore_models:
         return restore_models()
     if a.restore:

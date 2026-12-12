@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## v1.31 — 2026-12-12（让 Desktop 显示 magpie 全部模型）
+
+- 根因：configLibrary `inferenceModels` 写了 4 个包装名，Desktop 就只显示这 4 个；
+  magpie UI 的 137 个模型不会自动进 Desktop。
+- 新增 `gateway_switch --clear-models`：把 `inferenceModels` 清空为 `[]`，
+  让 Desktop 改问网关 `GET /v1/models`。
+- 3429 中继的 `/v1/models` 已转发到 magpie，返回完整 137 个模型。
+- `ccdp.py solve` 安装后自动 `gateway_switch --clear-models`，
+  不再把本地模型清单写小。
+- `gateway_switch --restore-models` 保留，可从 companion magpie profile 恢复 4 个包装名。
+
+### 实测
+
+```
+gateway_switch --clear-models -> inferenceModels: 4 -> 0
+gateway_switch --status -> baseUrl 3429, models 0
+GET /v1/models (via 3429) -> 200, 137 models
+```
+
 ## v1.30 — 2026-12-12（magpie 模型列表修复：不再写死 3 个）
 
 ### 修复

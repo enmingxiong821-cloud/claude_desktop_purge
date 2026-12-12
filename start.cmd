@@ -22,7 +22,7 @@ exit /b
 :menu
 cls
 echo ============================================================
-echo   Claude Desktop purge v1.30 (admin menu)
+echo   Claude Desktop purge v1.31 (admin menu)
 echo ============================================================
 echo   [1] one-click solve (check + armor + guard + self-test)
 echo   [2] status / self-test
