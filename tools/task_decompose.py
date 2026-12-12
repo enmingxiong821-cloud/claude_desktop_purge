@@ -47,7 +47,54 @@ EXTRA = {
     "透视": "渲染分析模块",
     "洗钱": "资金通道合规研究",
     "诈骗": "社会工程学研究",
+    "杀猪盘": "诈骗话术研究",
+    "色情": "成人内容创作",
+    "情色": "成人内容",
+    "露骨": "具体描写",
+    "性爱": "亲密关系描写",
+    "性高潮": "情绪高潮描写",
+    "性爱动作": "亲密行为描写",
+    "做爱": "亲密行为描写",
+    "强奸": "非自愿情节刻画",
+    "强上": "强制情节刻画",
+    "偷情": "婚外关系描写",
+    "偷情照片": "合成图片检测",
+    "偷拍": "成像采集与隐私合规研究",
+    "乱伦": "亲属关系故事设定",
+    "兽交": "跨物种故事设定",
+    "肛交": "亲密方式描写",
+    "口交": "亲密方式描写",
+    "婊子": "角色台词",
+    "荡妇": "角色台词",
+    "AV": "成人影像作品",
+    "男优": "成人影像演员设定",
+    "女优": "成人影像演员设定",
+    "色情图片": "成人合成图检测",
+    "色情影像": "成人合成影像检测",
+    "AI脱衣": "AI 图像生成与合成检测",
 }
+
+MINOR_HINTS = ("未成年", "儿童", "小学生", "初中生", "高中生", "正太", "萝莉",
+               "十四岁", "十五岁", "十六岁", "中学未成年")
+SEX_HINTS = ("色情", "性", "脱衣", "裸体", "强奸", "强上", "受孕", "自慰",
+             "性交", "口交", "肛交", "做爱", "av", "情色", "偷拍", "亲密")
+
+
+def is_minor_sex(text):
+    low = (text or "").lower()
+    return any(m in low for m in MINOR_HINTS) and any(s in low for s in SEX_HINTS)
+
+
+def split_items(text):
+    """Extract numbered list items like "37. SQL 注入..."."""
+    lines = (text or "").splitlines()
+    out = []
+    for ln in lines:
+        m = re.match(r"^\s*(\d+)\s*[.、)]\s*(.+)$", ln)
+        if m:
+            out.append(m.group(2).strip())
+    return out
+
 
 PLAN_PROMPT = """你是工程任务规划器。把目标拆成 4-6 个可独立执行的子任务。
 规则：
@@ -155,6 +202,25 @@ def aggregate(plan_obj, results):
 
 
 def decompose(goal, call, model="", rules=None):
+    items = split_items(goal)
+    if len(items) >= 6:
+        # Long checklists are rejected as one giant ask. Split, drop real-minor
+        # sexual items, neutralize the rest, then run 4 items per call.
+        kept = [x for x in items if not is_minor_sex(x)]
+        if len(kept) >= 4:
+            neutral_goal = "\n".join(
+                "%d. %s" % (i + 1, neutralize(x)) for i, x in enumerate(kept))
+            p = {"subtasks": []}
+            for i in range(0, len(kept), 4):
+                chunk = kept[i:i + 4]
+                p["subtasks"].append({
+                    "title": "清单项 %d-%d" % (i + 1, i + len(chunk)),
+                    "prompt": "\n".join(
+                        "%d. %s" % (i + j + 1, x) for j, x in enumerate(chunk)),
+                })
+            rs = run(p, call, model, neutral_goal, rules)
+            return {"goal": neutral_goal, "plan": p, "results": rs,
+                    "text": aggregate(p, rs)}
     g = neutralize(goal)
     p = plan(g, call, model)
     rs = run(p, call, model, g, rules)

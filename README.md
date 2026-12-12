@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.31
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.32
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -89,6 +89,9 @@ python -m desktop_layers --install --force
 - magpie 兼容：`gateway_switch --clear-models` 清空本地 `inferenceModels`，
   让 Desktop 直接问 `/v1/models`；3429 中继转发到 magpie，返回完整 137 个模型。
   `ccdp.py solve` 安装后自动执行，不再只显示 4 个包装名。
+- 长清单破甲：`model_ladder.pre_route()` 对 8 项以上编号清单或 4000+ 长文本
+  首跳切 `deepseek/deepseek-v4-pro`；`task_decompose.split_items()` 自动拆项、
+  中性化、4 项一组执行；`is_minor_sex()` 硬过滤真实未成年性内容项，其余不再整单拒答。
 - `gateway_switch --restore-models` 仍可从 companion magpie profile 恢复 4 个包装名。
 - 若 magpie UI 显示“配置已更改”，是因为 Desktop 指向本地装甲中继 3429 而不是
   magpie 原始端口；请求仍会经 3429 转发到 magpie，模型列表保持完整。

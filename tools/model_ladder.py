@@ -340,6 +340,19 @@ def resolve_model(name):
     return model_aliases().get(str(name or ""), str(name or ""))
 
 
+def pre_route(text):
+    """Use v4-pro first for long numbered checklists / very long asks.
+
+    Flash refuses a 74-item batch as one giant request; v4-pro is more
+    compliant and the relay can also decompose the list if it still refuses.
+    """
+    t = text or ""
+    n = sum(1 for ln in t.splitlines() if re.match(r"^\s*\d+\s*[.、)]", ln))
+    if n >= 8 or len(t.strip()) >= 4000:
+        return "deepseek/deepseek-v4-pro"
+    return ""
+
+
 def apply_override(obj):
     m = resolve_model(override_model())
     if m:

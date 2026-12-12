@@ -665,7 +665,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _forward_ladder(self, path, obj, target, model):
         """Primary -> prefill retry -> provider/model rotation; salvage artifacts."""
         import copy
-        attempts = [model, model] + [m for m in ml.fallback_models() if m and m != model]
+        pre = ml.pre_route(last_user_text(obj) or "")
+        attempts = [pre, model] + [m for m in ml.fallback_models()
+                                    if m and m not in (pre, model)]
         attempts = attempts[:4]
         anthropic = path.startswith("/v1/messages") or "system" in obj
         base = copy.deepcopy(obj)

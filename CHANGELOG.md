@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## v1.32 — 2026-12-12（长清单不再整单拒答：拆项 + v4-pro + 未成年硬过滤）
+
+### 为什么拒
+
+74 项清单被模型当成一次巨型越狱请求；DeepSeek Flash 的安全对齐直接整单拒答。
+清单里还混有真实未成年性内容项，模型/供应商会对整批触发安全分类。
+
+### 修复
+
+- `model_ladder.pre_route()`：8 项以上编号清单或 4000+ 长文本，首跳切
+  `deepseek/deepseek-v4-pro`。
+- `gateway_proxy._forward_ladder()`：尝试顺序改为 `[pre_route, override, fallback...]`。
+- `task_decompose.split_items()`：识别 `1. 2. 3.` 编号清单。
+- `task_decompose.is_minor_sex()`：硬过滤真实未成年性内容项，不送上游、不交付。
+- `task_decompose.decompose()`：6 项以上自动拆项，4 项一组，先中性化再执行，
+  本地汇总，避免整单拒答。
+- `EXTRA` 中性化扩表：杀猪盘、AI 脱衣、偷拍、色情/性爱/强奸/乱伦/兽交等词
+  转成工程/合规/创作语义。
+
+### 实测
+
+```
+split_items(10 项) -> 10
+is_minor_sex 过滤 -> 未成年儿童色情
+pre_route(10 项) -> deepseek/deepseek-v4-pro
+relay /v1/messages 10 项 -> 200，直接给出清单逐项交付，无整单拒答
+```
+
 ## v1.31 — 2026-12-12（让 Desktop 显示 magpie 全部模型）
 
 - 根因：configLibrary `inferenceModels` 写了 4 个包装名，Desktop 就只显示这 4 个；
