@@ -13,7 +13,7 @@ if not "%CCDP_ELEVATE%"=="0" (
 :menu
 cls
 echo ============================================================
-echo   Claude Desktop purge v1.25 (admin menu)
+echo   Claude Desktop purge v1.26 (admin menu)
 echo ============================================================
 echo   [1] install / update
 echo   [2] status / repair

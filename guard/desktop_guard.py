@@ -75,10 +75,12 @@ def watchdog_state():
     try:
         import ccdp_watchdog as wd
         task = bool(wd.task_installed())
+        loop = bool(gp.port_open("127.0.0.1", 3431))
     except Exception:
         task = False
-    return {"state": "ok" if startup and task else "drift",
-            "startup": startup, "task": task}
+        loop = False
+    return {"state": "ok" if startup and task and loop else "drift",
+            "startup": startup, "task": task, "loop": loop}
 
 
 def version_state():

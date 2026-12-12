@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.25
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.26
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -181,12 +181,13 @@ CVE-2026-88968  cli     fixed=2.1.252   live=2.1.345    ok
 | 发版门禁 | `tools/release_check.py` | 必填文件、MANIFEST、dist、版本一致、机器路径、密钥、可选 live |
 | 版本守卫 | `tools/version_guard.py` | app / CLI / gateway / sessions 与 `payload/tested-versions.json` 对照 |
 | 自愈 | `desktop_guard.py --fix` | 缺什么补什么：mode=replace、framing、persona、自启、五层、网关、中继 |
-| 常驻 | `ccdp_watchdog.py --loop` | 每 5 分钟扫一次；漂移自动修；日志 `state/watchdog.log` |
-| 双自启 | Startup `.cmd` + 计划任务 `ccdp-guard` | 登录拉起；计划任务每 5 分钟兜底 |
+| 守护自愈 | `ccdp_watchdog.py --scheduled` | 每 1 分钟 sweep；loop 被杀自动重拉 |
+| 常驻 | `ccdp_watchdog.py --loop` | 每 1 分钟扫一次；漂移自动修；日志 `state/watchdog.log` |
+| 双自启 | Startup `.cmd` + 计划任务 `ccdp-guard` | 登录拉起；计划任务每 1 分钟兜底 |
 | 卸甲 | `install.py --uninstall` | 网关还原 → 五层移除 → framing/persona 移除 → 自启/计划任务删除 → 中继停止 |
 | 手动修复 | `python -m ccdp_watchdog --once` | 立即扫一遍并修复 |
 | 状态 | `python -m install --status` | doctor + version_guard 一次看全 |
-| 修复 | `python -m install --repair` | guard --fix → watchdog once → verify |
+| 修复 | `python -m install --repair` / `ccdp.py repair` | guard --fix → watchdog --scheduled → verify |
 | 计划任务 | `python -m ccdp_watchdog --install-task` | 单独安装/刷新 `ccdp-guard`（State=Ready） |
 
 守卫判定：
@@ -433,7 +434,7 @@ py -3 -X utf8 -m doctor                # 29 项体检
 py -3 -X utf8 -m version_guard         # 版本漂移
 py -3 -X utf8 -m release_check         # 发版门禁（开发机）
 
-# 6) 守卫 + 自启（每 5 分钟自愈）
+# 6) 守卫 + 自启（每 1 分钟自愈）
 py -3 -X utf8 -m ccdp_watchdog --once
 py -3 -X utf8 -m ccdp_watchdog --install-autostart
 ```
@@ -485,7 +486,7 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `tools/desktop_layers.py` | L1–L5 五层安装/状态/卸载，含 sync_guard golden 同步 |
 | `tools/persona_apply.py` | 把「小弟」人设写入 CLI L0 + 镜像（可选 `CCDP_CLI_PAYLOAD`） |
 | `tools/asar_patch.py` | L6 等长替换工具（scan/patch/restore，需管理员） |
-| `tools/ccdp_watchdog.py` | 每 5 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`） |
+| `tools/ccdp_watchdog.py` | 每 1 分钟自愈 + 登录自启（Startup .cmd + 计划任务 `ccdp-guard`）；loop 被杀自动重拉 |
 | `tools/verify.py` | 12 行守卫矩阵 + 中继自检 + 可选真实探针 |
 | `tools/doctor.py` | 一次体检 29 项，`--json` 可机读 |
 | `tools/release_check.py` | 发版门禁：必填文件/MANIFEST/dist/版本/路径/密钥 |

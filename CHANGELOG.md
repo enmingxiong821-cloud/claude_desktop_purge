@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## v1.26 — 2026-12-12（守卫自愈闭环：循环被杀也能拉起）
+
+- 计划任务 `ccdp-guard` 的 action 从 `--once` 改为 `--scheduled`：
+  - 先跑一次完整 sweep；
+  - 再检查 3431 单实例锁；如果 loop 已被杀，立即 detached 重拉。
+- `watchdog_state()` 现在同时检查：
+  - Startup `ccdp-guard.cmd`
+  - 计划任务 `ccdp-guard`
+  - 3431 loop 是否在跑
+  缺任一项 → drift，`--fix` 自动重装/重拉。
+- `ccdp.py repair` / `guard` 改用 `ccdp_watchdog --scheduled`，
+  修完文件层/网关/中继后，确保守护循环本身也在。
+- 自愈测试：
+  - 计划任务被删 → guard drift → `--fix` 重装；
+  - loop 被杀 → 任务下一分钟 `--scheduled` 重拉；
+  - 单元验证 `ensure_loop()` 在 3431 未监听时 spawn `--loop`。
+- 仍保留双自启：Startup + 计划任务每 1 分钟。
+
 ## v1.25 — 2026-12-12（入口合并 · 一键调度 · 守卫 1 分钟）
 
 ### 合并

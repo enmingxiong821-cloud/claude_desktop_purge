@@ -9,6 +9,7 @@ Loop (default 60s):
 
 usage:
   python ccdp_watchdog.py --once
+  python ccdp_watchdog.py --scheduled
   python ccdp_watchdog.py --loop
   python ccdp_watchdog.py --install-autostart
   python ccdp_watchdog.py --remove-autostart
@@ -145,7 +146,7 @@ def task_installed():
 
 def install_task():
     exe = _pythonw()
-    tr = '"\\"%s\\" \\"%s\\" --once"' % (exe, Path(__file__).resolve())
+    tr = '"\\"%s\\" \\"%s\\" --scheduled"' % (exe, Path(__file__).resolve())
     args = [SCHTASKS, "/Create", "/TN", TASK_NAME, "/TR", tr,
             "/SC", "MINUTE", "/MO", "1", "/F"]
     try:
@@ -168,6 +169,27 @@ def remove_task():
     except Exception as e:
         print("[i] scheduled task:", e)
     return 0
+
+
+def ensure_loop():
+    """If the long-lived loop is dead, respawn it detached."""
+    if gp.port_open("127.0.0.1", LOCK_PORT):
+        return 0
+    exe = _pythonw()
+    flags = 0x00000008 | 0x00000200
+    subprocess.Popen([exe, str(Path(__file__).resolve()), "--loop"],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, close_fds=True,
+                     creationflags=flags)
+    print("[OK] watchdog loop restored")
+    return 0
+
+
+def scheduled():
+    """Task entry: one sweep, then make sure the loop itself is alive."""
+    rc = once()
+    ensure_loop()
+    return rc
 
 
 def install_autostart():
@@ -229,6 +251,7 @@ def remove_autostart():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
+    ap.add_argument("--scheduled", action="store_true")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--interval", type=int, default=60)
     ap.add_argument("--install-autostart", action="store_true")
@@ -244,6 +267,8 @@ def main():
         return install_task()
     if a.remove_task:
         return remove_task()
+    if a.scheduled:
+        return scheduled()
     if a.loop:
         loop(a.interval)
         return 0

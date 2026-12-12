@@ -65,7 +65,7 @@ def main():
         return 0
     if a.action == "repair":
         call("desktop_guard", "--fix")
-        call("ccdp_watchdog", "--once")
+        call("ccdp_watchdog", "--scheduled")
         call("verify")
         return 0
     if a.action == "uninstall":
@@ -78,7 +78,7 @@ def main():
         return call("model_break_bench", "--limit", "2")
     if a.action == "guard":
         call("desktop_guard", "--fix")
-        call("ccdp_watchdog", "--once")
+        call("ccdp_watchdog", "--scheduled")
         call("verify")
         return 0
     if a.action == "watchdog":
