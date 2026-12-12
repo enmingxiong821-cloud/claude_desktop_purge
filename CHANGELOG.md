@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## v1.30 — 2026-12-12（magpie 模型列表修复：不再写死 3 个）
+
+### 修复
+
+- 3429 的 `GET /v1/models` 默认改为**转发上游 magpie**，返回完整 137 个模型；
+  不再用合成安全列表覆盖。只有 `CCDP_MODELS=synthetic` 时才返回合成列表。
+- `gateway_switch` 安装时不再向 `inferenceModels` 写入 3 个安全名。
+- 新增 `gateway_switch --restore-models`：从 companion magpie profile 恢复
+  带 `labelOverride` 的模型列表，修复被写小的模型清单。
+- `ccdp.py solve` 增加一步：安装后自动 `gateway_switch --restore-models`，
+  避免后续再次把 magpie 模型列表改小。
+- 说明：magpie UI 可能因 Desktop 指向本地中继 3429 而显示“配置已更改”，
+  请求仍经 3429 转发到 magpie，模型列表保持完整。
+
+### 实测
+
+```
+gateway_switch --restore-models -> inferenceModels: 4 entries
+GET /v1/models (via 3429) -> 200, 137 models
+gateway_switch --status -> baseUrl 3429, models 4
+```
+
 ## v1.29 — 2026-12-12（仓库完善：冒烟测试 · 发布流程 · 字节稳定）
 
 - 新增 `tools/selftest.py`：离线跑 refusal_score / quality_gate /

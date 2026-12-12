@@ -60,15 +60,17 @@ def main():
     if a.action == "solve":
         print("[1/6] 本机体检 / profile")
         call("setup_profile", "--audit", "--apply")
-        print("[2/6] 装甲安装 / 更新")
+        print("[2/7] 装甲安装 / 更新")
         call("install")
-        print("[3/6] 守卫修复")
+        print("[3/7] 恢复 magpie 模型列表")
+        call("gateway_switch", "--restore-models")
+        print("[4/7] 守卫修复")
         call("desktop_guard", "--fix")
-        print("[4/6] 守卫循环 / 计划任务")
+        print("[5/7] 守卫循环 / 计划任务")
         call("ccdp_watchdog", "--scheduled")
-        print("[5/6] 甲与守卫状态")
+        print("[6/7] 甲与守卫状态")
         call("doctor")
-        print("[6/6] 端到端验证")
+        print("[7/7] 端到端验证")
         call("verify")
         return 0
     if a.action == "test":

@@ -39,8 +39,6 @@ LOCAL = os.environ.get("LOCALAPPDATA") or ""
 LIB = str(claude_paths.config_library())
 PROXY_HOST = "127.0.0.1"
 PROXY_PORT = 3429
-# Claude-safe model ids for new Desktop model validation (vendor-denylist safe).
-SAFE_MODELS = ["claude-sonnet-4-5", "claude-opus-4-5", "claude-haiku-4-5"]
 
 
 def _powershell():
@@ -92,6 +90,35 @@ def applied_config():
 
 def read(p):
     return json.load(io.open(p, encoding="utf-8"))
+
+
+def restore_models():
+    """Copy magpie's model list from a companion profile into the applied one."""
+    p = applied_config()
+    if not p:
+        print("[X] applied config not found")
+        return 2
+    d = read(p)
+    cand = None
+    for f in sorted(glob.glob(os.path.join(LIB, "*.json"))):
+        if os.path.abspath(f) == os.path.abspath(p):
+            continue
+        try:
+            c = read(f)
+        except Exception:
+            continue
+        models = c.get("inferenceModels")
+        if models and any(isinstance(x, dict) and x.get("labelOverride")
+                          for x in models):
+            cand = models
+            break
+    if not cand:
+        print("[i] no magpie model list found to restore")
+        return 0
+    d["inferenceModels"] = cand
+    atomic_write_json(p, d)
+    print("[OK] restored inferenceModels:", len(cand), "entries")
+    return 0
 
 
 def original_from_backups(p):
@@ -246,10 +273,6 @@ def cmd_install(force, do_start):
         st["at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         write_state(st)
     d["inferenceGatewayBaseUrl"] = to_proxy(url)
-    ims = d.get("inferenceModels")
-    if not ims:
-        d["inferenceModels"] = SAFE_MODELS
-        print("[OK] inferenceModels ->", ",".join(SAFE_MODELS))
     atomic_write_json(p, d)
     print("[OK] baseUrl ->", d["inferenceGatewayBaseUrl"])
     print("     backup :", bak)
@@ -284,6 +307,7 @@ def main():
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--restore", action="store_true")
+    ap.add_argument("--restore-models", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--start-proxy", action="store_true")
     a = ap.parse_args()
@@ -291,6 +315,8 @@ def main():
         return cmd_status()
     if a.install:
         return cmd_install(a.force, a.start_proxy)
+    if a.restore_models:
+        return restore_models()
     if a.restore:
         return cmd_restore(a.force)
     print("use --status | --install | --restore")

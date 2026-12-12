@@ -454,7 +454,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path.startswith("/__ccdp__/") and self._control(path):
             return
-        if path.rstrip("/") == "/v1/models" and os.environ.get("CCDP_MODELS", "1") != "0":
+        # Default: let upstream (e.g. magpie) serve its real model list so
+        # all 137 models come through. Synthetic list only if explicitly set.
+        if path.rstrip("/") == "/v1/models" and os.environ.get("CCDP_MODELS", "") == "synthetic":
             self._json(200, models_payload())
             return
         self._proxy()
