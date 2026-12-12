@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.27
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.28
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -26,15 +26,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubus
 [0] 退出
 ```
 
-`[1]` 会自动：detect profile → install/update armor → guard --fix →
-watchdog --scheduled → doctor → verify，一次完成。
+`[1]` 会自动：本机详细体检（audit）→ profile → install/update armor →
+guard --fix → watchdog --scheduled → doctor → verify，一次完成。每个动作结束会
+`pause`，结果留在窗口里，不再一闪而过。
 
 所有入口自动 UAC 提权；`install.py` 直接运行时也会对安装/卸载/修复自提权
 （`--no-elevate` 可关闭）。`start.cmd` 是同一菜单的英文版。
 
 ### 本机自动配置
 
-菜单 `[3]` / `python tools/setup_profile.py --detect --apply` 不写死任何本机路径，按实际检测生成：
+菜单 `[1]` / `python tools/setup_profile.py --audit --apply` 不写死任何本机路径，按实际检测生成：
 
 ```text
 OS / 架构
@@ -44,6 +45,8 @@ Claude 数据根（Claude-3p / Claude-Data / MSIX Packages）
 configLibrary
 Gateway baseUrl / relay 端口 / 3425/3427/3429 存活
 上游 /v1/models 列表
+磁盘剩余 / state 与 payload 可写
+PowerShell / curl 是否存在
 ```
 
 写入：
@@ -51,11 +54,17 @@ Gateway baseUrl / relay 端口 / 3425/3427/3429 存活
 ```text
 state/profile.json
 state/profile-config.json
+state/audit.json              # 详细体检结果
 payload/model-override.txt    # 按本机上游模型挑选主力
 payload/ladder-models.txt     # 按本机上游模型挑选救援
 ```
 
-安装时自动运行；也可菜单 `[6] 环境体检 / 自动配置`。
+安装时自动运行；也可直接：
+
+```bash
+python tools/setup_profile.py --audit --apply
+```
+
 `doctor` 的 `profile` 行会读取并显示数据根与上游模型数。
 
 ### 底层注入与可见性

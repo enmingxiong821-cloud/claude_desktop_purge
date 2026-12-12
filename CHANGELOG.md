@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## v1.28 — 2026-12-12（结果可见 · 装甲前详细体检 · 缺什么补什么）
+
+### 结果可见
+
+- `开始.cmd` / `start.cmd` 的每个动作执行后加 `pause`，结果留在窗口，
+  不再被下一次 `cls` 清掉。
+- `开始.cmd` 无 Python 时自动调用 `bootstrap.cmd` 下载便携 runtime；
+  已安装 runtime 时优先用 `%LOCALAPPDATA%\ccdp\runtime\python`。
+
+### 装甲前体检
+
+- `setup_profile.py --audit` 新增详细体检：
+  Python/runtime、admin、Claude 安装、数据根、configLibrary、
+  3425/3429 端口、上游模型数、磁盘剩余、state/payload 可写、
+  PowerShell/curl。
+- 结果写 `state/audit.json`，并给出 actions（缺什么补什么）。
+- `ccdp.py solve` 第一步改为 `setup_profile --audit --apply`：
+  先体检、生成 profile，再安装装甲/守卫，最后 doctor + verify。
+- `doctor` 的 `profile` 行读取数据根与模型数；`audit` 可单独跑。
+
+### 实测
+
+```
+setup_profile --audit:
+  python/runtime ok
+  claude-install / claude-data / config-library ok
+  3425 / 3429 up
+  models 137
+  disk-free 138420 MB
+  state-writable / repo-writable ok
+  powershell / curl ok
+audit: OK | warn: admin（入口会 UAC）
+```
+
 ## v1.27 — 2026-12-12（一键解决：体检 + 装甲 + 守卫 + 自检合并）
 
 - 新增 `ccdp.py solve`：

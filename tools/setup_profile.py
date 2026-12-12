@@ -16,7 +16,9 @@ import http.client
 import json
 import os
 import platform
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -149,6 +151,85 @@ def pick_models(ids):
     return flash[0], fallback[0] if fallback else flash[0]
 
 
+def _writable(p):
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=str(p), delete=True):
+            return True
+    except Exception:
+        return False
+
+
+def audit(profile):
+    """Detailed pre-armor audit. Returns rows + hard failures + suggested actions."""
+    rows = []
+    actions = []
+
+    def add(name, state, detail):
+        rows.append({"name": name, "state": state, "detail": str(detail)[:200]})
+
+    py = profile.get("python") or sys.executable
+    add("python", "ok" if os.path.isfile(py) else "fail", py)
+    rt = profile.get("runtime") or ""
+    add("runtime", "ok" if rt and os.path.isfile(rt) else "warn",
+        rt or "not installed (system Python is fine)")
+    add("admin", "ok" if profile.get("admin") else "warn",
+        "yes" if profile.get("admin") else "no (entry will UAC)")
+    loc = profile.get("claude_install") or ""
+    add("claude-install", "ok" if os.path.isdir(loc) else "fail",
+        loc or "not found")
+    data = profile.get("claude_data") or ""
+    add("claude-data", "ok" if os.path.isdir(data) else "fail",
+        data or "not found")
+    lib = profile.get("config_library") or ""
+    add("config-library", "ok" if os.path.isdir(lib) else "warn",
+        lib or "not found (launch Claude once)")
+    ports = profile.get("ports") or {}
+    add("upstream-3425", "ok" if ports.get("3425") else "warn",
+        "up"
+        if ports.get("3425") else "down (start magpie gateway)")
+    add("relay-3429", "ok" if ports.get("3429") else "warn",
+        "up" if ports.get("3429") else "down (ccdp will start it)")
+    models = profile.get("upstream_models") or []
+    add("models", "ok" if models else "warn",
+        "%d available" % len(models) if models else "none (check 3425 /v1/models)")
+    try:
+        free = shutil.disk_usage(str(ROOT)).free // (1024 * 1024)
+    except Exception:
+        free = 0
+    add("disk-free", "ok" if free >= 1024 else "warn", "%d MB" % free)
+    add("state-writable", "ok" if _writable(STATE) else "fail", STATE)
+    add("repo-writable", "ok" if _writable(ROOT / "payload") else "fail",
+        ROOT / "payload")
+    ps = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                      "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    curl = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                        "System32", "curl.exe")
+    add("powershell", "ok" if os.path.isfile(ps) or shutil.which("powershell") else "warn",
+        ps if os.path.isfile(ps) else (shutil.which("powershell") or "not found"))
+    add("curl", "ok" if os.path.isfile(curl) or shutil.which("curl") else "warn",
+        curl if os.path.isfile(curl) else (shutil.which("curl") or "not found"))
+
+    for r in rows:
+        if r["state"] == "fail":
+            actions.append("fix:" + r["name"])
+        elif r["state"] == "warn" and r["name"] in (
+                "runtime", "config-library", "upstream-3425", "models"):
+            actions.append("check:" + r["name"])
+    if not profile.get("admin"):
+        actions.append("elevate for install")
+
+    rep = {"profile": profile, "rows": rows, "actions": actions,
+           "fail": [r["name"] for r in rows if r["state"] == "fail"],
+           "warn": [r["name"] for r in rows if r["state"] == "warn"],
+           "ok": not any(r["state"] == "fail" for r in rows)}
+    STATE.mkdir(parents=True, exist_ok=True)
+    (STATE / "audit.json").write_text(
+        json.dumps(rep, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8", newline="\n")
+    return rep
+
+
 def apply(profile):
     STATE.mkdir(parents=True, exist_ok=True)
     PROFILE.write_text(json.dumps(profile, ensure_ascii=False, indent=2) + "\n",
@@ -187,6 +268,7 @@ def load():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--detect", action="store_true")
+    ap.add_argument("--audit", action="store_true")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -194,7 +276,22 @@ def main():
     profile = load()
     if a.detect or not profile:
         profile = detect()
-    if a.apply or a.detect and not a.show:
+    if a.audit:
+        rep = audit(profile)
+        if a.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+        else:
+            print("== 本机体检 ==")
+            for r in rep["rows"]:
+                print("  [%-4s] %-16s %s"
+                      % (r["state"], r["name"], r["detail"]))
+            print("audit:", "OK" if rep["ok"] else "FAIL " + ",".join(rep["fail"]),
+                  "| warn:", ",".join(rep["warn"]) or "none")
+            print("actions:", ", ".join(rep["actions"]) or "none")
+        if a.apply:
+            apply(profile)
+        return 0 if rep["ok"] else 1
+    if a.apply or (a.detect and not a.show):
         return apply(profile)
     if a.json:
         print(json.dumps(profile, ensure_ascii=False, indent=2))

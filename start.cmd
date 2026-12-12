@@ -10,10 +10,19 @@ if not "%CCDP_ELEVATE%"=="0" (
   )
 )
 
+rem first run without Python: bootstrap the portable runtime
+if exist "%LOCALAPPDATA%\ccdp\runtime\python\python.exe" goto menu
+if exist "%~dp0runtime\python\python.exe" goto menu
+where py >nul 2>nul && goto menu
+where python >nul 2>nul && goto menu
+echo [i] Python not found; running bootstrap...
+call "%~dp0bootstrap.cmd"
+exit /b
+
 :menu
 cls
 echo ============================================================
-echo   Claude Desktop purge v1.27 (admin menu)
+echo   Claude Desktop purge v1.28 (admin menu)
 echo ============================================================
 echo   [1] one-click solve (check + armor + guard + self-test)
 echo   [2] status / self-test
@@ -34,7 +43,8 @@ if "%CHOICE%"=="1" goto solve
 goto menu
 
 :runpy
-set "PY=%~dp0runtime\python\python.exe"
+set "PY=%LOCALAPPDATA%\ccdp\runtime\python\python.exe"
+if not exist "%PY%" set "PY=%~dp0runtime\python\python.exe"
 if not exist "%PY%" set "PY="
 if not defined PY (
   where py >nul 2>nul
@@ -46,6 +56,8 @@ if not defined PY (
 ) else (
   "%PY%" -X utf8 tools\ccdp.py %1
 )
+echo.
+pause
 goto menu
 
 :solve

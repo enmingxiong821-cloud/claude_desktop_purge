@@ -59,7 +59,7 @@ def main():
 
     if a.action == "solve":
         print("[1/6] 本机体检 / profile")
-        call("setup_profile", "--detect", "--apply")
+        call("setup_profile", "--audit", "--apply")
         print("[2/6] 装甲安装 / 更新")
         call("install")
         print("[3/6] 守卫修复")

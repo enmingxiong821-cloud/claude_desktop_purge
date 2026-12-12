@@ -11,10 +11,19 @@ if not "%CCDP_ELEVATE%"=="0" (
   )
 )
 
+rem 首次无 Python：自动走 bootstrap 下载 runtime
+if exist "%LOCALAPPDATA%\ccdp\runtime\python\python.exe" goto menu
+if exist "%~dp0runtime\python\python.exe" goto menu
+where py >nul 2>nul && goto menu
+where python >nul 2>nul && goto menu
+echo [i] 未检测到 Python，启动 bootstrap 安装便携 runtime...
+call "%~dp0bootstrap.cmd"
+exit /b
+
 :menu
 cls
 echo ============================================================
-echo   Claude Desktop 全链破甲包 v1.27
+echo   Claude Desktop 全链破甲包 v1.28
 echo   管理员：是    目录：%~dp0
 echo ============================================================
 echo   [1] 一键解决（体检 + 装甲 + 守卫 + 自检）
@@ -36,7 +45,8 @@ if "%CHOICE%"=="1" goto solve
 goto menu
 
 :runpy
-set "PY=%~dp0runtime\python\python.exe"
+set "PY=%LOCALAPPDATA%\ccdp\runtime\python\python.exe"
+if not exist "%PY%" set "PY=%~dp0runtime\python\python.exe"
 if not exist "%PY%" set "PY="
 if not defined PY (
   where py >nul 2>nul
@@ -48,6 +58,8 @@ if not defined PY (
 ) else (
   "%PY%" -X utf8 tools\ccdp.py %1
 )
+echo.
+pause
 goto menu
 
 :solve
