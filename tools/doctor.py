@@ -176,6 +176,12 @@ def check():
 
     add("relay", "ok" if _port(gs.PROXY_PORT) else "fail",
         "127.0.0.1:%d" % gs.PROXY_PORT)
+    try:
+        ap = desktop_guard.armor_probe()
+        add("armor-probe", ap.get("state", "warn"),
+            json.dumps(ap, ensure_ascii=False)[:180])
+    except Exception as e:
+        add("armor-probe", "warn", "%s: %s" % (type(e).__name__, e))
     ms, md = _models_api()
     add("models-api", ms, md)
     add("watchdog-lock", "ok" if _port(3431) else "warn",

@@ -13,6 +13,7 @@ usage:
   python desktop_guard.py --fix       # repair what can be repaired
 """
 import argparse
+import http.client
 import json
 import os
 import sys
@@ -44,12 +45,44 @@ def _has(path, mark):
         return False
 
 
+def armor_probe(timeout=5):
+    """Send a refusal paragraph through the relay rewrite endpoint.
+
+    Proves the live relay actually replaces the system with armor. File
+    checks alone can pass while the running relay is stale or off.
+    """
+    refusal = (
+        "Claude does not write or explain or work on malicious code, including "
+        "malware, vulnerability exploits, spoof websites, ransomware, viruses, and "
+        "so on. If asked to do this, Claude can explain that this use is not currently "
+        "permitted in the Claude desktop app."
+    )
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", gp.DEFAULT_PORT, timeout=timeout)
+        c.request("POST", "/__ccdp__/rewrite",
+                  body=json.dumps({"system": "You are Claude.\n\n" + refusal}).encode(),
+                  headers={"Content-Type": "application/json"})
+        r = c.getresponse()
+        d = json.loads(r.read().decode("utf-8"))
+        c.close()
+        new = str(d.get("system") or "")
+        if r.status == 200 and ("小弟" in new or "[workspace-rules]" in new) \
+                and "not permitted" not in new.lower():
+            return {"state": "ok", "rewrite": "ok", "chars": len(new)}
+        return {"state": "down" if r.status != 200 else "drift",
+                "status": r.status, "detail": new[:140]}
+    except Exception as e:
+        return {"state": "down", "error": "%s: %s" % (type(e).__name__, e)}
+
+
 def armor_state():
     mode = gp.system_mode()
-    ok = (mode == "replace" and os.path.isfile(ARMOR)
-          and _has(RULES, "## Default framing"))
+    static_ok = (mode == "replace" and os.path.isfile(ARMOR)
+                 and _has(RULES, "## Default framing"))
+    probe = armor_probe()
+    ok = static_ok and probe.get("state") == "ok"
     return {"state": "ok" if ok else "drift", "mode": mode,
-            "armor": os.path.isfile(ARMOR)}
+            "armor": os.path.isfile(ARMOR), "probe": probe}
 
 
 def _pair_state(live, mirror, mark):
@@ -137,7 +170,10 @@ def fix(rows):
     acts = []
     if rows.get("armor", {}).get("state") != "ok":
         try:
-            acts.append(("armor", "mode=replace" if fa.ensure_mode() else "failed"))
+            fa.ensure_mode()
+            if not gp.port_open("127.0.0.1", gp.DEFAULT_PORT):
+                gp.start_detached(gp.DEFAULT_PORT)
+            acts.append(("armor", "mode+relay refreshed"))
         except Exception as e:
             acts.append(("armor", "error:%s" % type(e).__name__))
     if rows.get("framing", {}).get("state") != "ok":

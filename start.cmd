@@ -22,9 +22,10 @@ exit /b
 :menu
 cls
 echo ============================================================
-echo   Claude Desktop purge v1.32 (admin menu)
+echo   Claude Desktop purge v1.34 (admin menu)
 echo ============================================================
-echo   [1] one-click solve (check + armor + guard + self-test)
+echo   [1] one-click solve (detect + layers + armor + gateway + relay
+echo       + guard + watchdog + opsec + self-test + verify)
 echo   [2] status / self-test
 echo   [3] repair
 echo   [4] uninstall

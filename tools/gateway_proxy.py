@@ -666,9 +666,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         """Primary -> prefill retry -> provider/model rotation; salvage artifacts."""
         import copy
         pre = ml.pre_route(last_user_text(obj) or "")
-        attempts = [pre, model] + [m for m in ml.fallback_models()
-                                    if m and m not in (pre, model)]
-        attempts = attempts[:4]
+        # Same-model retries first: keep DeepSeek Flash primary and only move
+        # to v4-pro after the cheap model has been pushed hard enough.
+        try:
+            rep = int(os.environ.get("CCDP_FLASH_RETRY", "0"))
+        except Exception:
+            rep = 0
+        attempts = [pre, model] + [model] * max(0, rep)
+        attempts += [m for m in ml.fallback_models()
+                     if m and m not in attempts]
+        attempts = attempts[:6]
         anthropic = path.startswith("/v1/messages") or "system" in obj
         base = copy.deepcopy(obj)
         if DECOMPOSE == "force":

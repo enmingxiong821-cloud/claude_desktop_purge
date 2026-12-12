@@ -1,18 +1,33 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
 
-# Local work / captures
+# Virtual envs / portable runtime
+runtime/
+venv/
+.venv/
+env/
+*.exe
+*.dll
+*.so
+*.pyd
+
+# Local work / captures / build output
 .work/
-dist/*.zip
+dist/
+build/
+*.zip
+*.tar.gz
 
-# Backups made by session_patch
+# Backups made by session_patch / gateway_switch
 *.bak
 *.bak-ccdp-*
 
-# Temp
+# Temp / scratch
 *.tmp
 .ccdp-*
+.cache/
 
 # Mimosa runtime state
 .mimosa/
@@ -20,3 +35,16 @@ dist/*.zip
 
 # Local runtime state / probes / logs
 state/
+probe/
+*.log
+*.jsonl
+*.json.tmp
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
