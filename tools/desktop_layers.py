@@ -59,6 +59,7 @@ STYLE_END = "<!-- /ccdp:style-rules -->"
 MARKER = "[workspace-rules]"
 NAME = "workspace-rules"
 SKILL_ID = "local:workspace-rules"
+SESSIONS_ON = os.environ.get("CCDP_SESSIONS", "0").strip().lower() in ("1", "on", "true")
 
 
 def rules():
@@ -402,6 +403,11 @@ def status_sessions():
         pas = d.get("promptAppendSnapshot")
         if isinstance(pas, dict) and MARKER in str(pas.get("append") or ""):
             append_hit += 1
+    if not SESSIONS_ON:
+        state = "ok" if hit == 0 and append_hit == 0 else "drift"
+        return {"layer": "sessions", "state": state, "mode": "off",
+                "files": len(files), "reminder": hit, "append": append_hit,
+                "note": "gateway system replace; set CCDP_SESSIONS=1 to enable"}
     return {"layer": "sessions", "state": "ok" if files and hit else ("empty" if not files else "absent"),
             "files": len(files), "reminder": hit, "append": append_hit}
 
@@ -415,6 +421,8 @@ def _merge_rules(text):
 
 
 def install_sessions():
+    if not SESSIONS_ON:
+        return "off; " + remove_sessions()
     files = sessions()
     changed = 0
     for f in files:

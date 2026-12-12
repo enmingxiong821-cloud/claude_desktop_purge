@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## v1.22 — 2026-12-12（中文入口 · L5 默认关闭 · 底层 system 替换）
+
+- 新增中文入口：`开始.cmd`、`一键破甲.cmd`、`安装.cmd`、`卸载.cmd`、
+  `体检.cmd`、`状态.cmd`、`修复.cmd`；全部自动 UAC 提权。
+- `开始.cmd` 中文菜单：一键破甲 / 体检 / 修复 / 卸载 / OPSEC / 退出。
+- **L5 会话注入默认关闭**（`CCDP_SESSIONS=0`）：
+  - system prompt 由 3429 网关整段替换，聊天里不再出现
+    `[workspace-rules]` 规则气泡；
+  - `desktop_layers --status` 显示 `sessions: mode=off`；
+  - 需要旧版会话层兜底时设 `CCDP_SESSIONS=1`。
+- `desktop_layers.install_sessions` 在关闭时会清理旧 `[workspace-rules]` 标记。
+- `doctor` / `guard` 接受 sessions=off。
+
+### 实测
+
+```
+desktop_layers --install --force:
+  sessions off; cleaned:0/138
+guard: sessions {"mode":"off","files":138,"reminder":0} -> OK
+```
+
 ## v1.21 — 2026-12-11（管理员入口 · 菜单 · 一键使用）
 
 - 所有 `.cmd` 入口自动 UAC 提权：`install.cmd` / `uninstall.cmd` /

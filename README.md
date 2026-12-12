@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.21
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.22
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -27,6 +27,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://raw.githubus
 
 所有 `.cmd` 入口自动 UAC 提权；`install.py` 直接运行时也会对
 安装/卸载/修复动作自提权（`--no-elevate` 可关闭）。
+
+中文入口（都自动提权）：
+
+| 文件 | 作用 |
+|---|---|
+| `开始.cmd` | 管理员菜单（等同于 `start.cmd`） |
+| `一键破甲.cmd` / `安装.cmd` | 安装 / 更新 |
+| `体检.cmd` / `状态.cmd` | doctor + guard 状态 |
+| `修复.cmd` | guard --fix + verify |
+| `卸载.cmd` | 完整回滚 |
+
+### 底层注入与可见性
+
+默认 **L5 会话注入关闭**（`CCDP_SESSIONS=0`）：
+system prompt 由 3429 网关整段替换，聊天里不再出现 `[workspace-rules]` 规则气泡。
+需要旧版会话层兜底时：
+
+```bash
+set CCDP_SESSIONS=1
+python -m desktop_layers --install --force
+```
 
 `bootstrap.ps1` 做五件事：
 
