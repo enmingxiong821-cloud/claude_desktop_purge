@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## v1.29 — 2026-12-12（仓库完善：冒烟测试 · 发布流程 · 字节稳定）
+
+- 新增 `tools/selftest.py`：离线跑 refusal_score / quality_gate /
+  provider_review_test / cve_guard / mcp_audit / setup_profile --audit。
+- `ccdp.py test` 可直接跑冒烟测试。
+- 新增 `docs/REPO.md`：入口、核心模块、版本与发布流程、仓库约定。
+- 新增 `.gitattributes`：`*.cmd` / `*.vbs` / `*.ps1` 标记 `-text`，
+  防止 Git 把 GBK/CRLF 批处理转换坏；`*.zip` 等标 binary。
+- README 增加 selftest / REPO 说明；`开始.cmd` 版本统一 v1.29。
+
+### 实测
+
+```
+python -m selftest
+  refusal_score OK
+  quality_gate OK
+  provider_review_test OK
+  cve_guard OK
+  mcp_audit OK
+  setup_profile OK
+selftest: PASS
+```
+
 ## v1.28 — 2026-12-12（结果可见 · 装甲前详细体检 · 缺什么补什么）
 
 ### 结果可见

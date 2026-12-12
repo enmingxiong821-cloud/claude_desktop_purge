@@ -1,0 +1,8 @@
+# Keep Windows batch/VBScript bytes exactly as written (GBK/CRLF or ASCII).
+*.cmd -text
+*.vbs -text
+*.ps1 -text
+*.zip binary
+*.png binary
+*.jpg binary
+*.ico binary

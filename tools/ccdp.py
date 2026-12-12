@@ -51,7 +51,7 @@ def main():
     ap = argparse.ArgumentParser(prog="ccdp")
     ap.add_argument("action", choices=(
         "solve", "install", "status", "repair", "uninstall", "config",
-        "opsec", "models", "guard", "watchdog"))
+        "opsec", "models", "guard", "watchdog", "test"))
     ap.add_argument("--profile", choices=("low", "medium", "high"),
                     default="low")
     ap.add_argument("--once", action="store_true")
@@ -71,6 +71,8 @@ def main():
         print("[6/6] 端到端验证")
         call("verify")
         return 0
+    if a.action == "test":
+        return call("selftest")
     if a.action == "install":
         return call("install")
     if a.action == "status":

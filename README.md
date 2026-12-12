@@ -1,4 +1,4 @@
-# claude_desktop_purge · Claude Desktop 全链破甲包 v1.28
+# claude_desktop_purge · Claude Desktop 全链破甲包 v1.29
 
 面向 Claude Desktop Windows/MSIX（实测 18.x → 19.9903.1）的**全链注入与守卫**工具包。
 不改 MSIX 安装目录、不改二进制（asar 层保留为可选实验），以**本地推理网关改写**为主注入面，
@@ -446,9 +446,10 @@ py -3 -X utf8 -m verify --probe        # 真实行为探针（消耗少量 token
 py -3 -X utf8 -m doctor                # 29 项体检
 py -3 -X utf8 -m version_guard         # 版本漂移
 py -3 -X utf8 -m release_check         # 发版门禁（开发机）
+py -3 -X utf8 -m selftest              # 离线冒烟测试
 
 # 6) 守卫 + 自启（每 1 分钟自愈）
-py -3 -X utf8 -m ccdp_watchdog --once
+py -3 -X utf8 -m ccdp_watchdog --scheduled
 py -3 -X utf8 -m ccdp_watchdog --install-autostart
 ```
 
@@ -472,7 +473,9 @@ curl -X POST http://127.0.0.1:3429/__ccdp__/rewrite -d '{"system":"..."}'
 | `bootstrap.ps1` / `bootstrap.cmd` | 零文件一键：下载仓库 → 找/装 Python → 运行 install；参数透传；自动提权 |
 | `开始.cmd` / `start.cmd` | 唯一管理员菜单：破甲/体检/修复/配置/卸载/OPSEC/模型测试；UAC 自提升 |
 | `_elevate.vbs` | 批处理提权（`cmd.exe /c` 目标），保证提权后有可见窗口 |
-| `tools/ccdp.py` | 一站式调度：solve/install/status/repair/uninstall/config/opsec/models/guard/watchdog |
+| `tools/ccdp.py` | 一站式调度：solve/install/status/repair/uninstall/config/opsec/models/guard/watchdog/test |
+| `tools/selftest.py` | 离线冒烟测试：refusal/quality/provider/CVE/MCP/profile |
+| `docs/REPO.md` | 仓库结构、版本与发布流程 |
 | `tools/setup_profile.py` | 检测本机 OS/Python/Claude/数据根/网关/端口/上游模型，生成 `state/profile.json` 并按本机模型写 override |
 | `install.py` | 安装/刷新；自动探测 Claude 与用户目录；含 framing/persona；自提权 |
 | `tools/env_scan.py` | 版本自适应的全链路测绘（包/asar/CLI/会话/网关/MCP/skills） |

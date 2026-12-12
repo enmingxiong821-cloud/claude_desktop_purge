@@ -36,7 +36,7 @@ def digest(p):
     return hashlib.sha256(data).hexdigest()
 
 REQUIRED = [
-    "README.md", "CHANGELOG.md", "LICENSE",
+    "README.md", "CHANGELOG.md", "LICENSE", ".gitattributes",
     "bootstrap.ps1", "bootstrap.cmd", "install.py", "start.cmd", "_elevate.vbs",
     "开始.cmd",
     "guard/desktop_guard.py",
@@ -45,7 +45,7 @@ REQUIRED = [
     "tools/release_check.py", "tools/version_guard.py", "tools/claude_paths.py",
     "tools/refusal_score.py", "tools/quality_gate.py",
     "tools/mcp_audit.py", "tools/model_break_bench.py",
-    "tools/opsec.py", "tools/ccdp.py",
+    "tools/opsec.py", "tools/ccdp.py", "tools/selftest.py",
     "tools/cve_guard.py", "tools/setup_profile.py",
     "payload/system-prompt-desktop-armor.txt", "payload/system-mode.txt",
     "payload/rules/workspace-rules.txt", "payload/tested-versions.json",
